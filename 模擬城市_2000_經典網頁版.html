@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>模擬城市 2000：經典網頁重製版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --win-bg: #c0c0c0;
+      --win-light: #ffffff;
+      --win-shadow: #808080;
+      --win-dark: #404040;
+      --win-blue: #000080;
+      --win-blue-grad: linear-gradient(90deg, #000080, #1084d0);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #1e293b;
+      font-family: 'Noto Sans TC', sans-serif;
+      color: #111827;
+    }
+
+    /* Classic Windows 95 / Maxis Beveled Borders */
+    .win-panel {
+      background-color: var(--win-bg);
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-dark);
+      border-bottom: 2px solid var(--win-dark);
+      box-shadow: inset -1px -1px 0px var(--win-shadow), inset 1px 1px 0px #dfdfdf;
+    }
+
+    .win-inset {
+      background-color: #e5e7eb;
+      border-top: 2px solid var(--win-shadow);
+      border-left: 2px solid var(--win-shadow);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      box-shadow: inset 1px 1px 0px var(--win-dark);
+    }
+
+    .win-btn {
+      background-color: var(--win-bg);
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-dark);
+      border-bottom: 2px solid var(--win-dark);
+      box-shadow: inset -1px -1px 0px var(--win-shadow);
+      transition: transform 0.05s;
+      cursor: pointer;
+    }
+
+    .win-btn:active, .win-btn.active {
+      border-top: 2px solid var(--win-dark);
+      border-left: 2px solid var(--win-dark);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      box-shadow: inset 1px 1px 0px var(--win-shadow);
+      background-color: #b0b0b0;
+    }
+
+    .win-btn.active {
+      background-color: #d4d4d8;
+      outline: 1px dotted #000;
+      outline-offset: -4px;
+    }
+
+    .win-titlebar {
+      background: var(--win-blue-grad);
+      color: white;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    /* Newspaper Typography */
+    .newspaper-font {
+      font-family: 'Noto Serif TC', serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #d1d5db;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #808080;
+      border: 1px solid #ffffff;
+    }
+
+    /* Blinking animation for alerts */
+    @keyframes pulseFast {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .animate-pulse-fast {
+      animation: pulseFast 1s infinite;
+    }
+
+    /* Canvas cursor modes */
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- ==================== START / NEW CITY MODAL ==================== -->
+  <div id="startModal" class="fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="win-panel w-full max-w-2xl rounded-sm overflow-hidden shadow-2xl">
+      <div class="win-titlebar px-3 py-1.5 flex items-center justify-between text-sm md:text-base">
+        <div class="flex items-center gap-2">
+          <span>🏙️</span>
+          <span>模擬城市 2000：經典網頁版 — 建立新城市</span>
+        </div>
+        <span class="text-xs bg-blue-950/60 px-2 py-0.5 rounded">MAXIS 致敬版</span>
+      </div>
+
+      <div class="p-4 md:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 text-sm">
+        <!-- Left Config Form -->
+        <div class="md:col-span-7 space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold text-xs mb-1">城市名稱</label>
+              <input id="cfgCityName" type="text" value="新桃源市" maxlength="14"
+                class="win-inset w-full px-2 py-1.5 bg-white font-bold text-slate-900 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-bold text-xs mb-1">市長大名</label>
+              <input id="cfgMayorName" type="text" value="林市長" maxlength="12"
+                class="win-inset w-full px-2 py-1.5 bg-white font-bold text-slate-900 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Map Size Selection -->
+          <div>
+            <label class="block font-bold text-xs mb-1">選擇地圖大小（影響規劃腹地與挑戰度）</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="sizeSelector">
+              <button type="button" data-size="24" class="size-btn win-btn py-1.5 px-2 text-center">
+                <div class="font-bold text-xs">小型城鎮</div>
+                <div class="text-[11px] text-slate-700">24 × 24</div>
+              </button>
+              <button type="button" data-size="36" class="size-btn win-btn active py-1.5 px-2 text-center">
+                <div class="font-bold text-xs">中型都會</div>
+                <div class="text-[11px] text-slate-700">36 × 36</div>
+              </button>
+              <button type="button" data-size="48" class="size-btn win-btn py-1.5 px-2 text-center">
+                <div class="font-bold text-xs">大型直轄市</div>
+                <div class="text-[11px] text-slate-700">48 × 48</div>
+              </button>
+              <button type="button" data-size="64" class="size-btn win-btn py-1.5 px-2 text-center">
+                <div class="font-bold text-xs">超大型巨都</div>
+                <div class="text-[11px] text-slate-700">64 × 64</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Terrain Style -->
+          <div>
+            <label class="block font-bold text-xs mb-1">地形風水風格</label>
+            <div class="grid grid-cols-3 gap-1.5" id="terrainSelector">
+              <button type="button" data-terrain="river" class="terrain-btn win-btn active py-1.5 px-2 text-xs font-bold">
+                🌊 河流三角洲
+              </button>
+              <button type="button" data-terrain="islands" class="terrain-btn win-btn py-1.5 px-2 text-xs font-bold">
+                🏝️ 湖泊群島
+              </button>
+              <button type="button" data-terrain="plains" class="terrain-btn win-btn py-1.5 px-2 text-xs font-bold">
+                🌲 山林平原
+              </button>
+            </div>
+          </div>
+
+          <!-- Difficulty / Starting Funds -->
+          <div>
+            <label class="block font-bold text-xs mb-1">初始市政資金（難度）</label>
+            <div class="grid grid-cols-3 gap-1.5" id="diffSelector">
+              <button type="button" data-funds="50000" class="diff-btn win-btn py-1.5 px-2 text-center">
+                <div class="font-bold text-xs text-emerald-800">簡單</div>
+                <div class="text-[11px]">$50,000</div>
+              </button>
+              <button type="button" data-funds="25000" class="diff-btn win-btn active py-1.5 px-2 text-center">
+                <div class="font-bold text-xs text-blue-900">普通</div>
+                <div class="text-[11px]">$25,000</div>
+              </button>
+              <button type="button" data-funds="12000" class="diff-btn win-btn py-1.5 px-2 text-center">
+                <div class="font-bold text-xs text-red-800">困難</div>
+                <div class="text-[11px]">$12,000</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Terrain Mini-Map Preview -->
+        <div class="md:col-span-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-xs">地形預覽圖</span>
+              <span id="previewSizeBadge" class="text-[11px] text-slate-700 font-mono">36x36</span>
+            </div>
+            <div class="win-inset p-1.5 bg-slate-800 flex items-center justify-center">
+              <canvas id="previewCanvas" width="180" height="180" class="w-44 h-44 rounded-sm"></canvas>
+            </div>
+            <button id="btnRegenTerrain" type="button" class="win-btn w-full mt-2 py-1.5 text-xs font-bold flex items-center justify-center gap-1">
+              <span>🎲</span> 重新隨機生成地形
+            </button>
+          </div>
+
+          <div class="mt-3 pt-2 border-t border-slate-400 space-y-1.5">
+            <button id="btnStartGame" type="button" class="win-btn w-full py-2 text-sm font-black text-blue-950 bg-emerald-200/60 hover:bg-emerald-200">
+              🚀 就職並開始建設！
+            </button>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btnLoadFromStart" type="button" class="win-btn py-1.5 text-xs font-bold">
+                📂 讀取本機存檔
+              </button>
+              <button id="btnImportFromStart" type="button" class="win-btn py-1.5 text-xs font-bold">
+                📥 匯入存檔碼
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOP STATUS BAR ==================== -->
+  <header class="win-panel px-2 py-1 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+    <!-- Left: City Name, Date, Speed -->
+    <div class="flex items-center gap-2">
+      <div class="win-inset px-2 py-0.5 bg-slate-900 text-amber-300 font-bold text-xs sm:text-sm flex items-center gap-1.5">
+        <span>🏛️</span>
+        <span id="hudCityName">新桃源市</span>
+      </div>
+
+      <div class="win-inset px-2 py-0.5 bg-white text-xs sm:text-sm font-mono font-bold text-slate-800">
+        <span id="hudDate">1995年 01月</span>
+      </div>
+
+      <!-- Speed Controls -->
+      <div class="flex items-center gap-0.5" title="遊戲速度控制">
+        <button data-speed="0" class="speed-btn win-btn px-2 py-0.5 text-xs font-bold" title="暫停">⏸</button>
+        <button data-speed="1" class="speed-btn win-btn active px-2 py-0.5 text-xs font-bold" title="正常速度">▶</button>
+        <button data-speed="2" class="speed-btn win-btn px-2 py-0.5 text-xs font-bold" title="2倍速">⏩</button>
+        <button data-speed="3" class="speed-btn win-btn px-2 py-0.5 text-xs font-bold" title="3倍速">⚡</button>
+      </div>
+    </div>
+
+    <!-- Center: Funds, Population, RCI Demand Bars -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="win-inset px-2.5 py-0.5 bg-white text-xs sm:text-sm font-mono font-bold flex items-center gap-1">
+        <span class="text-emerald-700">💰</span>
+        <span id="hudFunds" class="text-emerald-800">$25,000</span>
+      </div>
+
+      <div class="win-inset px-2.5 py-0.5 bg-white text-xs sm:text-sm font-mono font-bold flex items-center gap-1">
+        <span>👥</span>
+        <span id="hudPop">0</span>
+      </div>
+
+      <!-- Classic RCI Demand Indicator -->
+      <div class="win-inset px-2 py-0.5 bg-slate-900 flex items-center gap-1.5" title="RCI 區域需求指標（綠:住宅 / 藍:商業 / 黃:工業）">
+        <div class="flex flex-col items-center">
+          <div class="w-2.5 h-5 bg-slate-700 relative flex items-end overflow-hidden">
+            <div id="rciBarR" class="w-full bg-emerald-400 transition-all duration-300" style="height: 70%"></div>
+          </div>
+          <span class="text-[9px] font-bold text-emerald-400 leading-none mt-0.5">R</span>
+        </div>
+        <div class="flex flex-col items-center">
+          <div class="w-2.5 h-5 bg-slate-700 relative flex items-end overflow-hidden">
+            <div id="rciBarC" class="w-full bg-sky-400 transition-all duration-300" style="height: 45%"></div>
+          </div>
+          <span class="text-[9px] font-bold text-sky-400 leading-none mt-0.5">C</span>
+        </div>
+        <div class="flex flex-col items-center">
+          <div class="w-2.5 h-5 bg-slate-700 relative flex items-end overflow-hidden">
+            <div id="rciBarI" class="w-full bg-amber-400 transition-all duration-300" style="height: 60%"></div>
+          </div>
+          <span class="text-[9px] font-bold text-amber-400 leading-none mt-0.5">I</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: View Toggle, Overlays, Windows -->
+    <div class="flex items-center gap-1 flex-wrap">
+      <!-- 2.5D / 2D View Switcher -->
+      <button id="btnToggleView" class="win-btn px-2.5 py-1 text-xs font-black text-blue-950 flex items-center gap-1 bg-amber-100" title="切換 45度等距 2.5D 視角 與 2D 俯視網格">
+        <span id="viewModeIcon">🧊</span>
+        <span id="viewModeText">2.5D 等距視角</span>
+      </button>
+
+      <!-- Overlay Selector -->
+      <select id="overlaySelect" class="win-btn px-1.5 py-1 text-xs font-bold focus:outline-none" title="切換情報圖層">
+        <option value="none">🗺️ 一般視圖</option>
+        <option value="power">⚡ 電力網格</option>
+        <option value="landValue">💎 地價熱區</option>
+        <option value="pollution">☣️ 污染與治安</option>
+      </select>
+
+      <button id="btnOpenBudget" class="win-btn px-2 py-1 text-xs font-bold" title="財政稅率與預算">📊 財政</button>
+      <button id="btnOpenAdvisors" class="win-btn px-2 py-1 text-xs font-bold relative" title="市政顧問簡報">
+        👔 顧問
+        <span id="advisorAlertDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-600 rounded-full animate-ping"></span>
+      </button>
+      <button id="btnOpenNews" class="win-btn px-2 py-1 text-xs font-bold" title="閱讀模擬市民日報">📰 報紙</button>
+      <button id="btnOpenSystem" class="win-btn px-2 py-1 text-xs font-bold" title="存檔、讀檔與新地圖">💾 系統</button>
+      <button id="btnToggleSound" class="win-btn px-2 py-1 text-xs font-bold" title="音效開關">🔊</button>
+    </div>
+  </header>
+
+  <!-- ==================== NEWS TICKER BAR ==================== -->
+  <div class="bg-slate-900 text-emerald-300 text-xs px-3 py-1 flex items-center justify-between border-b border-slate-700 shrink-0">
+    <div class="flex items-center gap-2 overflow-hidden">
+      <span class="bg-red-700 text-white px-1.5 py-0.2 rounded text-[10px] font-bold shrink-0">快訊</span>
+      <span id="newsTicker" class="truncate font-mono">歡迎就任市長！請先建造發電廠，並使用道路與電線連接住宅、商業與工業區。</span>
+    </div>
+    <div class="hidden sm:flex items-center gap-3 text-[11px] text-slate-300 shrink-0 font-mono">
+      <span id="hudPowerStat">⚡ 供電: 0/0</span>
+      <span id="hudApproval">😊 支持度: 75%</span>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT TOOL PALETTE -->
+    <aside class="win-panel w-16 sm:w-44 p-1.5 flex flex-col justify-between overflow-y-auto shrink-0 z-10">
+      <div class="space-y-2">
+        <!-- Camera & Inspect -->
+        <div>
+          <div class="text-[10px] font-bold text-slate-700 px-1 mb-1 hidden sm:block">視角與查詢</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
+            <button data-tool="inspect" class="tool-btn win-btn active p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 text-xs" title="查詢地塊資訊 (I)">
+              <span>🔍</span><span class="hidden sm:inline font-bold">查詢</span>
+            </button>
+            <button data-tool="bulldoze" class="tool-btn win-btn p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 text-xs text-red-900" title="推土機拆除 ($10/格)">
+              <span>🚜</span><span class="hidden sm:inline font-bold">拆除</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- RCI Zones -->
+        <div>
+          <div class="text-[10px] font-bold text-slate-700 px-1 mb-1 hidden sm:block">區域規劃 (可拖曳)</div>
+          <div class="space-y-1">
+            <button data-tool="zone_r" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="住宅區 ($50/格) - 市民居住與納稅來源">
+              <span class="flex items-center gap-1 font-bold text-emerald-900"><span class="w-3 h-3 inline-block bg-emerald-500 border border-black"></span><span class="hidden sm:inline">住宅區</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$50</span>
+            </button>
+            <button data-tool="zone_c" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="商業區 ($60/格) - 提供服務與商業稅收">
+              <span class="flex items-center gap-1 font-bold text-blue-900"><span class="w-3 h-3 inline-block bg-sky-500 border border-black"></span><span class="hidden sm:inline">商業區</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$60</span>
+            </button>
+            <button data-tool="zone_i" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="工業區 ($60/格) - 提供工作機會但會產生污染">
+              <span class="flex items-center gap-1 font-bold text-amber-900"><span class="w-3 h-3 inline-block bg-amber-400 border border-black"></span><span class="hidden sm:inline">工業區</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$60</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Infrastructure -->
+        <div>
+          <div class="text-[10px] font-bold text-slate-700 px-1 mb-1 hidden sm:block">水電與交通建設</div>
+          <div class="space-y-1">
+            <button data-tool="road" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="道路 ($20/格，跨水自動建橋 $100)">
+              <span class="flex items-center gap-1 font-bold"><span>🛣️</span><span class="hidden sm:inline">道路/橋樑</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$20</span>
+            </button>
+            <button data-tool="powerline" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="高壓電線 ($15/格) - 輸送電力至遠方區域">
+              <span class="flex items-center gap-1 font-bold"><span>🔌</span><span class="hidden sm:inline">輸電線</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$15</span>
+            </button>
+            <button data-tool="coal_plant" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="燃煤發電廠 ($2,500) - 供電 120 格，高污染">
+              <span class="flex items-center gap-1 font-bold"><span>🏭</span><span class="hidden sm:inline">燃煤電廠</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$2.5k</span>
+            </button>
+            <button data-tool="wind_plant" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="風力發電機 ($800) - 供電 35 格，零污染">
+              <span class="flex items-center gap-1 font-bold"><span>🌬️</span><span class="hidden sm:inline">風力發電</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$800</span>
+            </button>
+            <button data-tool="water_tower" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="自來水塔 ($600) - 提升周圍地價與建築升級速度">
+              <span class="flex items-center gap-1 font-bold"><span>💧</span><span class="hidden sm:inline">自來水塔</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$600</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Civic & Services -->
+        <div>
+          <div class="text-[10px] font-bold text-slate-700 px-1 mb-1 hidden sm:block">公共服務與設施</div>
+          <div class="space-y-1">
+            <button data-tool="park" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="市民公園 ($150) - 吸收污染、大幅提升住宅地價">
+              <span class="flex items-center gap-1 font-bold"><span>🌳</span><span class="hidden sm:inline">市民公園</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$150</span>
+            </button>
+            <button data-tool="police" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="警察局 ($500) - 降低周圍犯罪率">
+              <span class="flex items-center gap-1 font-bold"><span>🚓</span><span class="hidden sm:inline">警察局</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$500</span>
+            </button>
+            <button data-tool="fire" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="消防局 ($500) - 預防並自動撲滅火災">
+              <span class="flex items-center gap-1 font-bold"><span>🚒</span><span class="hidden sm:inline">消防局</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$500</span>
+            </button>
+            <button data-tool="school" class="tool-btn win-btn w-full p-1.5 flex items-center justify-center sm:justify-between text-xs" title="市立學校 ($900) - 促進高密度住宅與高科技商業發展">
+              <span class="flex items-center gap-1 font-bold"><span>🏫</span><span class="hidden sm:inline">市立學校</span></span>
+              <span class="hidden sm:inline text-[10px] font-mono">$900</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Disasters -->
+        <div>
+          <div class="text-[10px] font-bold text-red-900 px-1 mb-1 hidden sm:block">災害測試</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1">
+            <button id="btnDisasterFire" class="win-btn p-1 text-xs font-bold text-center" title="引發火災">🔥</button>
+            <button id="btnDisasterTornado" class="win-btn p-1 text-xs font-bold text-center" title="召喚龍捲風">🌪️</button>
+            <button id="btnDisasterMeteor" class="win-btn p-1 text-xs font-bold text-center" title="隕石撞擊">☄️</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zoom Controls at Bottom of Sidebar -->
+      <div class="pt-2 border-t border-slate-400 mt-2">
+        <div class="grid grid-cols-3 gap-1">
+          <button id="btnZoomOut" class="win-btn py-1 text-xs font-black" title="縮小視角">－</button>
+          <button id="btnCenterMap" class="win-btn py-1 text-xs font-bold" title="置中地圖">🎯</button>
+          <button id="btnZoomIn" class="win-btn py-1 text-xs font-black" title="放大視角">＋</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN GAME CANVAS CONTAINER -->
+    <main id="canvasContainer" class="flex-1 relative bg-slate-950 overflow-hidden">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Floating Tile Inspector Tooltip / Panel -->
+      <div id="inspectCard" class="hidden absolute bottom-3 left-3 win-panel p-2.5 w-64 text-xs shadow-xl z-10">
+        <div class="win-titlebar px-2 py-0.5 mb-1.5 flex justify-between items-center">
+          <span id="inspTitle">地塊資訊</span>
+          <button id="btnCloseInspect" class="text-white font-bold px-1">✕</button>
+        </div>
+        <div id="inspBody" class="space-y-1 text-slate-900"></div>
+      </div>
+
+      <!-- Floating Drag Cost Indicator -->
+      <div id="dragTooltip" class="hidden pointer-events-none fixed z-30 bg-slate-900/90 text-white text-xs px-2 py-1 rounded border border-slate-500 font-mono shadow-lg">
+        預算: $0
+      </div>
+
+      <!-- Mini-map Overlay in Bottom-Right -->
+      <div class="hidden md:block absolute bottom-3 right-3 win-panel p-1 shadow-xl z-10">
+        <div class="text-[10px] font-bold px-1 bg-slate-300 flex justify-between">
+          <span>衛星縮圖</span>
+          <span id="minimapCoords">0, 0</span>
+        </div>
+        <canvas id="minimapCanvas" width="128" height="128" class="bg-slate-900 cursor-pointer mt-0.5"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== NEWSPAPER MODAL (模擬市民日報) ==================== -->
+  <div id="newspaperModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-3">
+    <div class="bg-[#f4efe1] border-4 border-stone-800 max-w-xl w-full p-4 sm:p-6 shadow-2xl text-stone-900 newspaper-font relative">
+      <!-- Masthead -->
+      <div class="border-b-4 border-double border-stone-900 pb-2 mb-3 text-center">
+        <div class="flex justify-between text-[11px] font-sans text-stone-600 mb-1">
+          <span id="newsPaperVol">第 1 卷・年度特刊</span>
+          <span id="newsPaperDate">1996年 1月</span>
+          <span>售價：$0.50（市長買單）</span>
+        </div>
+        <h2 id="newsPaperTitle" class="text-2xl sm:text-4xl font-black tracking-widest text-stone-900">模擬市民日報</h2>
+        <div class="text-xs italic text-stone-700 mt-0.5">「所有值得印刷的新聞，以及市長不想讓你看到的內幕」</div>
+      </div>
+
+      <!-- Main Headline -->
+      <div class="mb-3">
+        <h3 id="newsHeadline" class="text-xl sm:text-2xl font-black leading-snug text-stone-950 border-b border-stone-400 pb-1.5">
+          新桃源市正式破土動工！市民期待摩天大樓拔地而起
+        </h3>
+      </div>
+
+      <!-- Two-Column Article Layout -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm leading-relaxed">
+        <div>
+          <p id="newsLeadStory" class="text-justify">
+            本報訊——隨著新任市長走馬上任，本市基礎建設正如火如荼展開。街頭巷尾的市民紛紛表示，只要有電可用、有路可走，他們就願意乖乖繳稅。
+          </p>
+        </div>
+        <div class="border-t sm:border-t-0 sm:border-l border-stone-400 pt-2 sm:pt-0 sm:pl-3 space-y-2">
+          <div class="bg-stone-200/80 p-2 border border-stone-400">
+            <div class="font-bold text-xs text-stone-800 mb-0.5">📢 市民街頭民調</div>
+            <p id="newsQuote" class="text-xs italic text-stone-700">
+              「我希望家裡附近能有個公園，這樣週末我就不用去工業區吸廢氣野餐了。」—— 某位不具名市民
+            </p>
+          </div>
+          <div class="text-xs">
+            <span class="font-bold">📊 市政快報：</span>
+            <span id="newsStatsSummary">人口 0 人 | 市庫 $25,000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Controls -->
+      <div class="mt-4 pt-3 border-t-2 border-stone-800 flex flex-wrap items-center justify-between gap-2 font-sans text-xs">
+        <label class="flex items-center gap-1.5 cursor-pointer font-bold text-stone-700">
+          <input id="chkAutoNews" type="checkbox" checked class="w-4 h-4 accent-stone-800" />
+          <span>每年自動彈出年度報紙</span>
+        </label>
+        <button id="btnCloseNewspaper" class="win-btn px-4 py-1.5 font-bold text-sm bg-stone-300">
+          闔上報紙繼續執政
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADVISORS MODAL (市政顧問簡報) ==================== -->
+  <div id="advisorsModal" class="hidden fixed inset-0 z-40 bg-black/65 flex items-center justify-center p-3">
+    <div class="win-panel max-w-2xl w-full shadow-2xl">
+      <div class="win-titlebar px-3 py-1.5 flex justify-between items-center text-sm">
+        <span>👔 市政內閣顧問團緊急簡報</span>
+        <button id="btnCloseAdvisors" class="win-btn px-2 py-0.2 text-black text-xs font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3 max-h-[80vh] overflow-y-auto text-xs sm:text-sm">
+        <div id="advisorsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="flex justify-end pt-2 border-t border-slate-400">
+          <button id="btnCloseAdvisorsBottom" class="win-btn px-4 py-1.5 font-bold text-xs">結束簡報</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BUDGET & TAX MODAL (財政預算視窗) ==================== -->
+  <div id="budgetModal" class="hidden fixed inset-0 z-40 bg-black/65 flex items-center justify-center p-3">
+    <div class="win-panel max-w-lg w-full shadow-2xl">
+      <div class="win-titlebar px-3 py-1.5 flex justify-between items-center text-sm">
+        <span>📊 市政年度財政與稅率委員會</span>
+        <button id="btnCloseBudget" class="win-btn px-2 py-0.2 text-black text-xs font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-4 text-xs sm:text-sm">
+        <!-- Tax Rates -->
+        <div class="win-inset p-3 bg-white space-y-2.5">
+          <div class="font-bold text-blue-950 border-b pb-1">稅率設定（稅率過高會導致人口外移與抗議）</div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-emerald-800 w-24">住宅區稅率</span>
+            <input id="taxSliderR" type="range" min="0" max="20" value="7" class="flex-1" />
+            <span id="taxValR" class="font-mono font-bold w-10 text-right">7%</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sky-800 w-24">商業區稅率</span>
+            <input id="taxSliderC" type="range" min="0" max="20" value="7" class="flex-1" />
+            <span id="taxValC" class="font-mono font-bold w-10 text-right">7%</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-amber-800 w-24">工業區稅率</span>
+            <input id="taxSliderI" type="range" min="0" max="20" value="7" class="flex-1" />
+            <span id="taxValI" class="font-mono font-bold w-10 text-right">7%</span>
+          </div>
+        </div>
+
+        <!-- Departmental Funding -->
+        <div class="win-inset p-3 bg-white space-y-2.5">
+          <div class="font-bold text-blue-950 border-b pb-1">部門預算撥款（低於 70% 將引發顧問強烈抗議！）</div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold w-24">🛣️ 交通維護</span>
+            <input id="fundSliderTransit" type="range" min="0" max="100" value="100" class="flex-1" />
+            <span id="fundValTransit" class="font-mono font-bold w-12 text-right">100%</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold w-24">🚓 警消治安</span>
+            <input id="fundSliderSafety" type="range" min="0" max="100" value="100" class="flex-1" />
+            <span id="fundValSafety" class="font-mono font-bold w-12 text-right">100%</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold w-24">⚡ 水電公用</span>
+            <input id="fundSliderUtility" type="range" min="0" max="100" value="100" class="flex-1" />
+            <span id="fundValUtility" class="font-mono font-bold w-12 text-right">100%</span>
+          </div>
+        </div>
+
+        <!-- Annual Projection -->
+        <div class="win-inset p-3 bg-slate-100 font-mono text-xs space-y-1">
+          <div class="flex justify-between">
+            <span>預估年度稅收：</span>
+            <span id="projIncome" class="text-emerald-700 font-bold">+$0</span>
+          </div>
+          <div class="flex justify-between">
+            <span>預估年度維護支出：</span>
+            <span id="projExpense" class="text-red-700 font-bold">-$0</span>
+          </div>
+          <div class="flex justify-between border-t border-slate-400 pt-1 text-sm font-bold">
+            <span>年度淨收支結餘：</span>
+            <span id="projNet">$0</span>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button id="btnCloseBudgetBottom" class="win-btn px-4 py-1.5 font-bold text-xs">確認預算案</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SYSTEM / SAVE / LOAD MODAL ==================== -->
+  <div id="systemModal" class="hidden fixed inset-0 z-40 bg-black/65 flex items-center justify-center p-3">
+    <div class="win-panel max-w-md w-full shadow-2xl">
+      <div class="win-titlebar px-3 py-1.5 flex justify-between items-center text-sm">
+        <span>💾 市政檔案管理與系統設定</span>
+        <button id="btnCloseSystem" class="win-btn px-2 py-0.2 text-black text-xs font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <div class="win-inset p-2.5 bg-white space-y-2">
+          <div class="font-bold text-slate-800">瀏覽器本機存檔</div>
+          <div id="saveSlotInfo" class="text-xs text-slate-600 font-mono">尚無本機存檔紀錄</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnSaveLocal" class="win-btn py-1.5 font-bold text-emerald-900">💾 儲存目前城市</button>
+            <button id="btnLoadLocal" class="win-btn py-1.5 font-bold text-blue-900">📂 讀取本機存檔</button>
+          </div>
+        </div>
+
+        <div class="win-inset p-2.5 bg-white space-y-2">
+          <div class="font-bold text-slate-800">跨裝置存檔碼（JSON 匯出 / 匯入）</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnExportSave" class="win-btn py-1.5 font-bold">📤 複製存檔代碼</button>
+            <button id="btnToggleImportBox" class="win-btn py-1.5 font-bold">📥 貼上存檔代碼</button>
+          </div>
+          <div id="importBoxContainer" class="hidden space-y-1.5 pt-1">
+            <textarea id="importTextArea" rows="3" placeholder="在此貼上先前匯出的存檔 JSON 代碼..."
+              class="win-inset w-full p-1.5 text-xs font-mono bg-slate-50"></textarea>
+            <button id="btnConfirmImport" class="win-btn w-full py-1 font-bold bg-blue-100">確認載入存檔碼</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-400 flex justify-between items-center">
+          <button id="btnNewCityReset" class="win-btn px-3 py-1.5 font-bold text-red-900">🗺️ 建立全新城市</button>
+          <button id="btnCloseSystemBottom" class="win-btn px-4 py-1.5 font-bold">返回遊戲</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM MESSAGE BOX (NO ALERT/CONFIRM) ==================== -->
+  <div id="msgModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="win-panel max-w-sm w-full shadow-2xl">
+      <div class="win-titlebar px-3 py-1 flex justify-between items-center text-xs">
+        <span id="msgTitle">系統訊息</span>
+      </div>
+      <div class="p-4 text-xs sm:text-sm space-y-3">
+        <p id="msgBody" class="leading-relaxed"></p>
+        <div class="flex justify-end gap-2">
+          <button id="btnMsgCancel" class="hidden win-btn px-3 py-1 font-bold text-xs">取消</button>
+          <button id="btnMsgOk" class="win-btn px-4 py-1 font-bold text-xs">確定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 模擬城市 2000：經典網頁重製版 (SimCity 2000 Web)
+     * Single-file architecture:
+     * 1. SoundFX (Web Audio retro synthesizer)
+     * 2. Terrain & Map Data Model
+     * 3. Simulation Engine (BFS Power Grid, RCI Demand, Growth, Disasters, Budget)
+     * 4. Dual Renderer (2.5D Isometric Projection & 2D Top-Down Grid)
+     * 5. Newspaper & Advisor Satire Generator
+     * 6. Input Controller (Mouse/Touch Pan, Zoom, Drag-to-Build) & Save System
+     * ============================================================================
+     */
+
+    // --- 1. RETRO WEB AUDIO SYNTHESIZER ---
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+      },
+      playTone(freq, type, duration, vol = 0.08, slideTo = null) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      build() { this.playTone(320, 'square', 0.08, 0.06, 520); },
+      bulldoze() { this.playTone(140, 'sawtooth', 0.16, 0.09, 55); },
+      error() { this.playTone(160, 'square', 0.14, 0.07, 110); },
+      cash() {
+        this.playTone(587, 'triangle', 0.08, 0.07);
+        setTimeout(() => this.playTone(880, 'triangle', 0.14, 0.07), 70);
+      },
+      alarm() {
+        this.playTone(660, 'sawtooth', 0.25, 0.1, 440);
+        setTimeout(() => this.playTone(660, 'sawtooth', 0.25, 0.1, 440), 260);
+      },
+      click() { this.playTone(600, 'sine', 0.04, 0.04); }
+    };
+
+    // --- 2. CONSTANTS & TILE DEFINITIONS ---
+    const TERRAIN = {
+      GRASS: 0,
+      WATER: 1,
+      TREES: 2,
+      HILL: 3
+    };
+
+    const BUILDING_INFO = {
+      zone_r:      { name: '住宅區', cost: 50,  upkeep: 0,   powerUse: 1, cat: 'zone' },
+      zone_c:      { name: '商業區', cost: 60,  upkeep: 0,   powerUse: 1, cat: 'zone' },
+      zone_i:      { name: '工業區', cost: 60,  upkeep: 0,   powerUse: 2, cat: 'zone' },
+      road:        { name: '道路',   cost: 20,  upkeep: 2,   powerUse: 0, cat: 'infra' },
+      bridge:      { name: '跨水橋樑', cost: 100, upkeep: 5, powerUse: 0, cat: 'infra' },
+      powerline:   { name: '輸電線', cost: 15,  upkeep: 1,   powerUse: 0, cat: 'infra' },
+      coal_plant:  { name: '燃煤發電廠', cost: 2500, upkeep: 180, powerGen: 130, cat: 'utility' },
+      wind_plant:  { name: '風力發電機', cost: 800,  upkeep: 45,  powerGen: 38,  cat: 'utility' },
+      water_tower: { name: '自來水塔',   cost: 600,  upkeep: 40,  powerUse: 2,   cat: 'utility' },
+      park:        { name: '市民公園',   cost: 150,  upkeep: 10,  powerUse: 0,   cat: 'civic' },
+      police:      { name: '警察局',     cost: 500,  upkeep: 70,  powerUse: 2,   cat: 'civic' },
+      fire:        { name: '消防局',     cost: 500,  upkeep: 70,  powerUse: 2,   cat: 'civic' },
+      school:      { name: '市立學校',   cost: 900,  upkeep: 90,  powerUse: 3,   cat: 'civic' },
+      rubble:      { name: '災後瓦礫',   cost: 0,    upkeep: 0,   powerUse: 0,   cat: 'rubble' }
+    };
+
+    // --- 3. GLOBAL GAME STATE ---
+    const GameState = {
+      cityName: '新桃源市',
+      mayorName: '林市長',
+      mapSize: 36,
+      terrainStyle: 'river',
+      terrainSeed: Math.random() * 10000,
+      funds: 25000,
+      year: 1995,
+      month: 1,
+      speed: 1, // 0=pause, 1=normal, 2=fast, 3=turbo
+      viewMode: 'iso', // 'iso' (2.5D) or 'top' (2D)
+      overlay: 'none', // 'none', 'power', 'landValue', 'pollution'
+      activeTool: 'inspect',
+      autoNewspaper: true,
+
+      // Taxes & Departmental Funding
+      taxR: 7,
+      taxC: 7,
+      taxI: 7,
+      fundTransit: 100,
+      fundSafety: 100,
+      fundUtility: 100,
+
+      // Computed Statistics
+      population: 0,
+      jobsC: 0,
+      jobsI: 0,
+      demandR: 75,
+      demandC: 45,
+      demandI: 60,
+      powerCapacity: 0,
+      powerUsed: 0,
+      approval: 78,
+      avgPollution: 0,
+      avgCrime: 0,
+      lastAnnualIncome: 0,
+      lastAnnualExpense: 0,
+      recentDisaster: null,
+
+      // Map Grid: 2D array [y][x]
+      grid: [],
+      // Active Disasters (fires, tornadoes)
+      tornadoes: [],
+
+      // Camera State
+      camX: 0,
+      camY: 0,
+      zoom: 1.0,
+      hoverTile: null,
+      selectedTile: null,
+      dragStartTile: null,
+      dragCurrentTile: null,
+      isDraggingBuild: false,
+      isPanning: false,
+      panStartMouse: { x: 0, y: 0 },
+      panStartCam: { x: 0, y: 0 }
+    };
+
+    // --- 4. CUSTOM MESSAGE BOX HELPER (NO ALERT/CONFIRM) ---
+    function showMessage(title, body, onConfirm = null) {
+      const modal = document.getElementById('msgModal');
+      document.getElementById('msgTitle').textContent = title;
+      document.getElementById('msgBody').textContent = body;
+      const btnOk = document.getElementById('btnMsgOk');
+      const btnCancel = document.getElementById('btnMsgCancel');
+
+      if (onConfirm) {
+        btnCancel.classList.remove('hidden');
+      } else {
+        btnCancel.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+
+      btnOk.onclick = () => {
+        modal.classList.add('hidden');
+        if (onConfirm) onConfirm();
+      };
+      btnCancel.onclick = () => {
+        modal.classList.add('hidden');
+      };
+    }
+
+    // --- 5. PROCEDURAL TERRAIN GENERATOR ---
+    function pseudoNoise(x, y, seed) {
+      const n = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    function smoothNoise(x, y, seed) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const u = fx * fx * (3 - 2 * fx);
+      const v = fy * fy * (3 - 2 * fy);
+
+      const a = pseudoNoise(ix, iy, seed);
+      const b = pseudoNoise(ix + 1, iy, seed);
+      const c = pseudoNoise(ix, iy + 1, seed);
+      const d = pseudoNoise(ix + 1, iy + 1, seed);
+
+      return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v;
+    }
+
+    function fbm(x, y, seed) {
+      let val = 0;
+      let amp = 0.5;
+      let freq = 1;
+      for (let i = 0; i < 4; i++) {
+        val += amp * smoothNoise(x * freq, y * freq, seed + i * 31);
+        freq *= 2.02;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    function generateTerrainMatrix(size, style, seed) {
+      const grid = [];
+      const riverOffset = (pseudoNoise(1, 2, seed) - 0.5) * size * 0.3;
+      const riverAngle = (pseudoNoise(3, 4, seed) - 0.5) * 0.7;
+
+      for (let y = 0; y < size; y++) {
+        const row = [];
+        for (let x = 0; x < size; x++) {
+          const n = fbm(x / (size * 0.22), y / (size * 0.22), seed);
+          let terrain = TERRAIN.GRASS;
+
+          if (style === 'river') {
+            // Winding river across the map
+            const centerLine = size * 0.5 + riverOffset + Math.sin(y * 0.18 + seed) * (size * 0.12) + (y - size * 0.5) * riverAngle;
+            const distToRiver = Math.abs(x - centerLine);
+            const riverWidth = Math.max(2.1, size * 0.065);
+            if (distToRiver < riverWidth) {
+              terrain = TERRAIN.WATER;
+            } else if (n > 0.64) {
+              terrain = TERRAIN.TREES;
+            } else if (n > 0.76) {
+              terrain = TERRAIN.HILL;
+            }
+          } else if (style === 'islands') {
+            // Central archipelago & lakes
+            const dx = (x - size / 2) / (size / 2);
+            const dy = (y - size / 2) / (size / 2);
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const elev = n - dist * 0.35;
+            if (elev < 0.33) {
+              terrain = TERRAIN.WATER;
+            } else if (elev > 0.56) {
+              terrain = TERRAIN.TREES;
+            }
+          } else {
+            // Plains with small ponds and lush forests
+            if (n < 0.25) {
+              terrain = TERRAIN.WATER;
+            } else if (n > 0.61) {
+              terrain = TERRAIN.TREES;
+            }
+          }
+
+          row.push({
+            x,
+            y,
+            terrain,
+            building: null,     // e.g. 'zone_r', 'road', 'coal_plant'
+            level: 0,           // 0 = zoned lot, 1..4 = developed density
+            pop: 0,             // residents or workers
+            powered: false,
+            watered: false,
+            hasRoad: false,
+            landValue: 50,      // 0..100
+            pollution: 0,       // 0..100
+            crime: 0,           // 0..100
+            fireTimer: 0,       // >0 means burning
+            variant: Math.floor(pseudoNoise(x, y, seed + 99) * 3) // visual variety
+          });
+        }
+        grid.push(row);
+      }
+      return grid;
+    }
+
+    // Render Terrain Mini-Preview on Start Screen
+    function renderStartPreview() {
+      const canvas = document.getElementById('previewCanvas');
+      const ctx = canvas.getContext('2d');
+      const size = GameState.mapSize;
+      document.getElementById('previewSizeBadge').textContent = `${size}×${size}`;
+      const tempGrid = generateTerrainMatrix(size, GameState.terrainStyle, GameState.terrainSeed);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cell = canvas.width / size;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const t = tempGrid[y][x].terrain;
+          if (t === TERRAIN.WATER) ctx.fillStyle = '#2563eb';
+          else if (t === TERRAIN.TREES) ctx.fillStyle = '#15803d';
+          else ctx.fillStyle = '#65a30d';
+          ctx.fillRect(x * cell, y * cell, Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+
+    // --- 6. SIMULATION ENGINE ---
+    function getTile(x, y) {
+      if (x < 0 || y < 0 || x >= GameState.mapSize || y >= GameState.mapSize) return null;
+      return GameState.grid[y][x];
+    }
+
+    function getNeighbors4(x, y) {
+      return [
+        getTile(x, y - 1),
+        getTile(x + 1, y),
+        getTile(x, y + 1),
+        getTile(x - 1, y)
+      ].filter(Boolean);
+    }
+
+    // Step 1: BFS Power Grid Propagation
+    function updatePowerGrid() {
+      const size = GameState.mapSize;
+      const queue = [];
+      let totalCap = 0;
+      let totalUsed = 0;
+
+      // Reset power flags
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const tile = GameState.grid[y][x];
+          tile.powered = false;
+          if (tile.building === 'coal_plant') {
+            totalCap += Math.floor(BUILDING_INFO.coal_plant.powerGen * (GameState.fundUtility / 100));
+            tile.powered = true;
+            queue.push(tile);
+          } else if (tile.building === 'wind_plant') {
+            totalCap += Math.floor(BUILDING_INFO.wind_plant.powerGen * (GameState.fundUtility / 100));
+            tile.powered = true;
+            queue.push(tile);
+          }
+        }
+      }
+
+      // BFS through conductive structures (powerlines, zones, civic buildings, roads adjacent)
+      let head = 0;
+      while (head < queue.length) {
+        const curr = queue[head++];
+        const neighbors = getNeighbors4(curr.x, curr.y);
+        for (const nb of neighbors) {
+          if (nb.powered) continue;
+          // Conductive tiles: powerlines, any building/zone, or bridges
+          if (nb.building && nb.building !== 'rubble') {
+            const info = BUILDING_INFO[nb.building];
+            const cost = (info?.powerUse || 0) + (nb.level || 0);
+            if (totalUsed + cost <= totalCap) {
+              nb.powered = true;
+              totalUsed += cost;
+              queue.push(nb);
+            }
+          }
+        }
+      }
+
+      GameState.powerCapacity = totalCap;
+      GameState.powerUsed = totalUsed;
+    }
+
+    // Step 2: Calculate Road Access, Water Coverage, Land Value, Pollution & Crime
+    function updateEnvironmentAndServices() {
+      const size = GameState.mapSize;
+      const waterSources = [];
+      const parks = [];
+      const polices = [];
+      const fires = [];
+      const schools = [];
+      const polluters = [];
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const t = GameState.grid[y][x];
+          t.watered = false;
+          t.hasRoad = false;
+          t.pollution = 0;
+          t.crime = 15;
+          t.landValue = t.terrain === TERRAIN.TREES ? 60 : 45;
+
+          if (t.building === 'water_tower' && t.powered) waterSources.push(t);
+          if (t.building === 'park') parks.push(t);
+          if (t.building === 'police' && t.powered) polices.push(t);
+          if (t.building === 'fire' && t.powered) fires.push(t);
+          if (t.building === 'school' && t.powered) schools.push(t);
+          if (t.building === 'coal_plant') polluters.push({ x, y, str: 55 });
+          if (t.building === 'zone_i' && t.level > 0) polluters.push({ x, y, str: 15 + t.level * 10 });
+          if (t.building === 'road' || t.building === 'bridge') polluters.push({ x, y, str: 4 });
+        }
+      }
+
+      const safetyEff = GameState.fundSafety / 100;
+      const utilityEff = GameState.fundUtility / 100;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const t = GameState.grid[y][x];
+          if (t.terrain === TERRAIN.WATER && !t.building) continue;
+
+          // Check road access within 2 tiles
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              const nb = getTile(x + dx, y + dy);
+              if (!nb) continue;
+              if (nb.building === 'road' || nb.building === 'bridge') {
+                t.hasRoad = true;
+              }
+              if (nb.terrain === TERRAIN.WATER && Math.abs(dx) + Math.abs(dy) <= 2) {
+                t.landValue += 12; // Waterfront bonus
+              }
+            }
+          }
+
+          // Water tower radius (8 tiles)
+          for (const w of waterSources) {
+            const d = Math.hypot(x - w.x, y - w.y);
+            if (d <= 8 * utilityEff) {
+              t.watered = true;
+              t.landValue += 15;
+              break;
+            }
+          }
+
+          // Parks radius (5 tiles)
+          for (const p of parks) {
+            const d = Math.hypot(x - p.x, y - p.y);
+            if (d <= 5) {
+              t.landValue += Math.round(22 * (1 - d / 6));
+              t.pollution -= 15;
+            }
+          }
+
+          // Schools radius (7 tiles)
+          for (const s of schools) {
+            const d = Math.hypot(x - s.x, y - s.y);
+            if (d <= 7) {
+              t.landValue += 16;
+            }
+          }
+
+          // Police radius (9 tiles)
+          for (const pol of polices) {
+            const d = Math.hypot(x - pol.x, y - pol.y);
+            if (d <= 9) {
+              t.crime -= Math.round(45 * safetyEff * (1 - d / 10));
+            }
+          }
+
+          // Pollution sources
+          for (const src of polluters) {
+            const d = Math.hypot(x - src.x, y - src.y);
+            if (d <= 7) {
+              t.pollution += Math.round(src.str * (1 - d / 8));
+            }
+          }
+
+          t.pollution = Math.max(0, Math.min(100, t.pollution));
+          t.crime = Math.max(0, Math.min(100, t.crime + Math.round(t.level * 5) - Math.round(t.landValue * 0.15)));
+          t.landValue = Math.max(5, Math.min(100, t.landValue - Math.round(t.pollution * 0.45) - Math.round(t.crime * 0.3)));
+
+          // Fire station suppression
+          if (t.fireTimer > 0) {
+            for (const f of fires) {
+              if (Math.hypot(x - f.x, y - f.y) <= 10 * safetyEff) {
+                t.fireTimer = Math.max(0, t.fireTimer - 2);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Step 3: Monthly Simulation Tick (Zone Growth, Disasters, RCI Demand)
+    function simulateMonth() {
+      GameState.month++;
+      let isNewYear = false;
+      if (GameState.month > 12) {
+        GameState.month = 1;
+        GameState.year++;
+        isNewYear = true;
+      }
+
+      updatePowerGrid();
+      updateEnvironmentAndServices();
+
+      const size = GameState.mapSize;
+      let totalPop = 0;
+      let totalJobsC = 0;
+      let totalJobsI = 0;
+      let totalPoll = 0;
+      let totalCrime = 0;
+      let buildingCount = 0;
+
+      // Zone growth & decay
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const t = GameState.grid[y][x];
+
+          // Handle active fires
+          if (t.fireTimer > 0) {
+            t.fireTimer--;
+            if (Math.random() < 0.25) {
+              const nbs = getNeighbors4(x, y);
+              for (const nb of nbs) {
+                if (nb.building && nb.building !== 'road' && nb.building !== 'bridge' && nb.building !== 'rubble' && nb.fireTimer === 0) {
+                  if (Math.random() < 0.18) nb.fireTimer = 5;
+                }
+              }
+            }
+            if (t.fireTimer === 0) {
+              t.building = 'rubble';
+              t.level = 0;
+              t.pop = 0;
+            }
+            continue;
+          }
+
+          if (t.building === 'zone_r' || t.building === 'zone_c' || t.building === 'zone_i') {
+            buildingCount++;
+            totalPoll += t.pollution;
+            totalCrime += t.crime;
+
+            const tax = t.building === 'zone_r' ? GameState.taxR : (t.building === 'zone_c' ? GameState.taxC : GameState.taxI);
+            const demand = t.building === 'zone_r' ? GameState.demandR : (t.building === 'zone_c' ? GameState.demandC : GameState.demandI);
+
+            const canGrow = t.powered && t.hasRoad && tax <= 13 && demand > 15;
+            const maxLevel = (t.watered && t.landValue >= 55) ? 4 : (t.hasRoad ? 2 : 1);
+
+            if (canGrow && t.level < maxLevel) {
+              const growthChance = (demand / 100) * 0.28 * (t.watered ? 1.4 : 0.85) * Math.max(0.2, (14 - tax) / 7);
+              if (Math.random() < growthChance) {
+                t.level++;
+              }
+            } else if ((!t.powered || !t.hasRoad || tax >= 16) && t.level > 0) {
+              if (Math.random() < 0.12) {
+                t.level--;
+              }
+            }
+
+            // Calculate residents / workers per level
+            const popTable = [0, 25, 90, 260, 680];
+            t.pop = popTable[t.level] || 0;
+
+            if (t.building === 'zone_r') totalPop += t.pop;
+            if (t.building === 'zone_c') totalJobsC += Math.round(t.pop * 0.8);
+            if (t.building === 'zone_i') totalJobsI += Math.round(t.pop * 0.9);
+          }
+        }
+      }
+
+      // Move active tornadoes
+      for (let i = GameState.tornadoes.length - 1; i >= 0; i--) {
+        const tor = GameState.tornadoes[i];
+        tor.life--;
+        tor.x += tor.vx + (Math.random() - 0.5) * 0.8;
+        tor.y += tor.vy + (Math.random() - 0.5) * 0.8;
+        const gx = Math.round(tor.x);
+        const gy = Math.round(tor.y);
+        const hit = getTile(gx, gy);
+        if (hit && hit.building && hit.building !== 'rubble') {
+          hit.building = 'rubble';
+          hit.level = 0;
+          hit.pop = 0;
+        }
+        if (tor.life <= 0 || gx < 0 || gy < 0 || gx >= size || gy >= size) {
+          GameState.tornadoes.splice(i, 1);
+        }
+      }
+
+      GameState.population = totalPop;
+      GameState.jobsC = totalJobsC;
+      GameState.jobsI = totalJobsI;
+      GameState.avgPollution = buildingCount ? Math.round(totalPoll / buildingCount) : 0;
+      GameState.avgCrime = buildingCount ? Math.round(totalCrime / buildingCount) : 0;
+
+      // Update RCI Demands
+      const totalJobs = totalJobsC + totalJobsI;
+      const ratioJobsToPop = totalPop > 0 ? totalJobs / (totalPop * 0.55) : 1.2;
+      GameState.demandR = Math.max(5, Math.min(100, Math.round(65 + (ratioJobsToPop - 1) * 45 - (GameState.taxR - 7) * 6)));
+      GameState.demandI = Math.max(5, Math.min(100, Math.round(60 + (1 - ratioJobsToPop) * 50 - (GameState.taxI - 7) * 6)));
+      GameState.demandC = Math.max(5, Math.min(100, Math.round(40 + (totalPop / 400) * 15 - (totalJobsC / Math.max(1, totalPop * 0.25)) * 20 - (GameState.taxC - 7) * 6)));
+
+      // Mayor Approval Calculation
+      const avgTax = (GameState.taxR + GameState.taxC + GameState.taxI) / 3;
+      const powerPenalty = GameState.powerUsed > GameState.powerCapacity ? 20 : 0;
+      GameState.approval = Math.max(5, Math.min(99, Math.round(
+        85 - (avgTax - 7) * 4 - GameState.avgPollution * 0.35 - GameState.avgCrime * 0.3 - powerPenalty
+      )));
+
+      // Annual Budget Collection (Every January)
+      if (isNewYear) {
+        processAnnualBudget();
+        updateNewsTicker();
+        if (GameState.autoNewspaper) {
+          openNewspaperModal();
+        }
+      } else if (GameState.month % 4 === 0) {
+        updateNewsTicker();
+      }
+
+      updateHUD();
+    }
+
+    function calculateAnnualBudget() {
+      const size = GameState.mapSize;
+      let popR = 0, popC = 0, popI = 0;
+      let roadUpkeep = 0, safetyUpkeep = 0, utilityUpkeep = 0;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const t = GameState.grid[y][x];
+          if (!t.building) continue;
+          if (t.building === 'zone_r') popR += t.pop;
+          else if (t.building === 'zone_c') popC += t.pop;
+          else if (t.building === 'zone_i') popI += t.pop;
+          else if (t.building === 'road' || t.building === 'bridge') {
+            roadUpkeep += BUILDING_INFO[t.building].upkeep;
+          } else if (t.building === 'police' || t.building === 'fire') {
+            safetyUpkeep += BUILDING_INFO[t.building].upkeep;
+          } else if (BUILDING_INFO[t.building]) {
+            utilityUpkeep += BUILDING_INFO[t.building].upkeep;
+          }
+        }
+      }
+
+      const income = Math.round(
+        (popR * GameState.taxR * 0.42) +
+        (popC * GameState.taxC * 0.52) +
+        (popI * GameState.taxI * 0.48)
+      );
+
+      const expense = Math.round(
+        roadUpkeep * (GameState.fundTransit / 100) +
+        safetyUpkeep * (GameState.fundSafety / 100) +
+        utilityUpkeep * (GameState.fundUtility / 100)
+      );
+
+      return { income, expense, net: income - expense };
+    }
+
+    function processAnnualBudget() {
+      const { income, expense, net } = calculateAnnualBudget();
+      GameState.lastAnnualIncome = income;
+      GameState.lastAnnualExpense = expense;
+      GameState.funds += net;
+      SoundFX.cash();
+    }
+
+    // --- 7. SATIRICAL NEWSPAPER & ADVISORS SYSTEM ---
+    function generateNewspaperContent() {
+      const avgTax = (GameState.taxR + GameState.taxC + GameState.taxI) / 3;
+      let paperTitle = '模擬市民日報';
+      let headline = `${GameState.cityName}穩步發展，市民期待更繁榮的明天`;
+      let story = `本報訊——在${GameState.mayorName}的帶領下，${GameState.cityName}目前總人口已達 ${GameState.population.toLocaleString()} 人。都市規劃專家指出，只要保持水電暢通與道路連結，城市天際線將持續長高。`;
+      let quote = '「至少現在出門不用穿雨鞋踩泥巴了，給市長按個讚。」—— 快樂的通勤族';
+
+      if (GameState.recentDisaster) {
+        paperTitle = '每日災難報';
+        headline = `緊急號外！${GameState.cityName}遭逢${GameState.recentDisaster}重創！`;
+        story = `本報訊——一場突如其來的${GameState.recentDisaster}席捲本市，多處建築化為瓦礫。受災市民紛紛呼籲${GameState.mayorName}立即啟動救災預算並增設消防與防災設施。`;
+        quote = '「我的屋頂剛剛飛過市政廳上空！」—— 驚魂未定的目擊者';
+        GameState.recentDisaster = null;
+      } else if (GameState.funds < 0) {
+        paperTitle = '破產觀察家報';
+        headline = `市庫見底！${GameState.cityName}負債 $${Math.abs(GameState.funds).toLocaleString()}，債主包圍市政廳`;
+        story = `本報訊——財政顧問今日臉色鐵青地宣布市庫已呈赤字。若${GameState.mayorName}不儘快開源節流或吸引更多納稅人口，連路燈電費都快付不出來了。`;
+        quote = '「聽說市長打算把市政廳的銅像拿去當鋪典當？」—— 匿名公務員';
+      } else if (GameState.powerCapacity === 0 || GameState.powerUsed >= GameState.powerCapacity) {
+        paperTitle = '蠟燭與火柴週報';
+        headline = `全城大停電！市民摸黑吃晚餐，憤怒要求增建發電廠`;
+        story = `本報訊——由於電力供應嚴重不足，${GameState.cityName}多處區域陷入一片漆黑。冰箱裡的冰淇淋全數融化，市民在市政廳外點起蠟燭抗議。`;
+        quote = '「我買了新電視卻只能拿來當鏡子照！」—— 憤怒的家電行老闆';
+      } else if (avgTax >= 13) {
+        paperTitle = '納稅人哀嚎報';
+        headline = `苛政猛於虎！平均稅率高達 ${avgTax.toFixed(1)}%，市民連夜打包逃離`;
+        story = `本報訊——面對高不可攀的稅單，${GameState.cityName}火車站今日擠滿了準備搬家的市民。經濟學家警告，過高的稅率將徹底扼殺都市成長動能。`;
+        quote = '「呼吸空氣是不是下一步也要課稅了？」—— 抗議群眾代表';
+      } else if (GameState.avgPollution > 45) {
+        paperTitle = '煙囪與霧霾晨報';
+        headline = `工業區廢氣遮天蔽日！本地松鼠學會夜間發光`;
+        story = `本報訊——環保團體今日測量到本市空氣污染指數飆升至 ${GameState.avgPollution}。專家建議在工業區與住宅區之間廣設公園綠地，並考慮改用風力發電。`;
+        quote = '「我晾在陽台的白襯衫十分鐘就變成迷彩服了。」—— 家庭主婦';
+      } else if (GameState.population >= 3000) {
+        paperTitle = '大都會商業週刊';
+        headline = `${GameState.cityName}晉升一線大都會！摩天大樓與地價齊飛`;
+        story = `本報訊——隨著人口突破 ${GameState.population.toLocaleString()} 人大關，${GameState.cityName}已成為區域經濟火車頭。外資企業紛紛搶進商業區，市民支持度高達 ${GameState.approval}%！`;
+        quote = '「能住在這裡真是太驕傲了，房價翻了三倍！」—— 房地產大亨';
+      }
+
+      return { paperTitle, headline, story, quote };
+    }
+
+    function openNewspaperModal() {
+      const data = generateNewspaperContent();
+      document.getElementById('newsPaperTitle').textContent = data.paperTitle;
+      document.getElementById('newsPaperVol').textContent = `第 ${GameState.year - 1994} 卷・年度特刊`;
+      document.getElementById('newsPaperDate').textContent = `${GameState.year}年 ${String(GameState.month).padStart(2, '0')}月`;
+      document.getElementById('newsHeadline').textContent = data.headline;
+      document.getElementById('newsLeadStory').textContent = data.story;
+      document.getElementById('newsQuote').textContent = data.quote;
+      document.getElementById('newsStatsSummary').textContent =
+        `人口 ${GameState.population.toLocaleString()} 人 | 市庫 $${GameState.funds.toLocaleString()} | 年度淨收支 ${GameState.lastAnnualIncome - GameState.lastAnnualExpense >= 0 ? '+' : ''}$${(GameState.lastAnnualIncome - GameState.lastAnnualExpense).toLocaleString()}`;
+      document.getElementById('newspaperModal').classList.remove('hidden');
+    }
+
+    function updateNewsTicker() {
+      const data = generateNewspaperContent();
+      document.getElementById('newsTicker').textContent = `【${data.paperTitle}】${data.headline}`;
+    }
+
+    function openAdvisorsModal() {
+      const list = document.getElementById('advisorsList');
+      list.innerHTML = '';
+
+      const advisors = [
+        {
+          role: '💰 財政與稅務顧問',
+          name: '錢精明 局長',
+          alert: GameState.funds < 2000 || (GameState.taxR + GameState.taxC + GameState.taxI) / 3 > 12,
+          msg: GameState.funds < 2000
+            ? `市長！市庫只剩下 $${GameState.funds.toLocaleString()} 了！請暫停非必要建設，等年度稅收進帳吧！`
+            : ((GameState.taxR + GameState.taxC + GameState.taxI) / 3 > 12
+              ? '目前稅率太高了，市民正在抗議！建議將稅率調回 7%～9% 之間以刺激人口成長。'
+              : `目前財政穩健，預估每年可收稅 $${calculateAnnualBudget().income.toLocaleString()}。繼續保持！`)
+        },
+        {
+          role: '🛣️ 交通與公共建設顧問',
+          name: '路平平 處長',
+          alert: GameState.fundTransit < 70,
+          msg: GameState.fundTransit < 70
+            ? '「你在交通預算問題上無法退讓！你會後悔的！」（YOU CAN\'T CUT BACK ON FUNDING! YOU WILL REGRET THIS!）路面已經全是坑洞了！'
+            : '道路與橋樑維持運作中。記得所有住宅、商業與工業區都必須緊鄰道路才能發展！'
+        },
+        {
+          role: '⚡ 水電公用事業顧問',
+          name: '電滿滿 工程師',
+          alert: GameState.powerCapacity === 0 || GameState.powerUsed >= GameState.powerCapacity || GameState.fundUtility < 70,
+          msg: GameState.fundUtility < 70
+            ? '你在水電預算上砍太兇了！發電機組效率大幅下降，隨時可能分區限電！'
+            : (GameState.powerCapacity === 0
+              ? '市長，我們一座發電廠都沒有！請趕快建造燃煤發電廠或風力發電機，並用輸電線連接各區。'
+              : `目前發電負載為 ${GameState.powerUsed} / ${GameState.powerCapacity} 單位。興建水塔可大幅加速周圍高樓升級！`)
+        },
+        {
+          role: '🚓 治安與環保顧問',
+          name: '安康康 專員',
+          alert: GameState.fundSafety < 70 || GameState.avgPollution > 40,
+          msg: GameState.fundSafety < 70
+            ? '「你在警消預算問題上無法退讓！你會後悔的！」沒有足夠經費，消防隊連水帶都買不起！'
+            : (GameState.avgPollution > 40
+              ? `工業區與燃煤電廠造成平均污染達 ${GameState.avgPollution}，請多蓋「市民公園」來淨化空氣並提升地價！`
+              : '目前全市治安與空氣品質都在可控範圍內，市民安居樂業。')
+        }
+      ];
+
+      let hasAnyAlert = false;
+      for (const adv of advisors) {
+        if (adv.alert) hasAnyAlert = true;
+        const card = document.createElement('div');
+        card.className = `win-inset p-3 ${adv.alert ? 'bg-red-50 border-red-400' : 'bg-white'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-300 pb-1 mb-1.5">
+            <span class="font-bold text-blue-950">${adv.role}</span>
+            <span class="text-xs font-bold text-slate-600">${adv.name}</span>
+          </div>
+          <p class="text-xs leading-relaxed ${adv.alert ? 'text-red-900 font-bold' : 'text-slate-800'}">${adv.msg}</p>
+        `;
+        list.appendChild(card);
+      }
+
+      document.getElementById('advisorAlertDot').classList.toggle('hidden', !hasAnyAlert);
+      document.getElementById('advisorsModal').classList.remove('hidden');
+    }
+
+    // --- 8. DUAL VIEW RENDERER (2.5D ISOMETRIC & 2D TOP-DOWN) ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const minimapCtx = minimapCanvas.getContext('2d');
+
+    // Isometric tile base dimensions
+    const ISO_W = 48;
+    const ISO_H = 24;
+    const TOP_SIZE = 28;
+
+    function resizeCanvas() {
+      const container = document.getElementById('canvasContainer');
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+    }
+
+    function centerCameraOnMap() {
+      const mid = (GameState.mapSize - 1) / 2;
+      if (GameState.viewMode === 'iso') {
+        GameState.camX = canvas.width / 2;
+        GameState.camY = canvas.height / 2 - (mid * ISO_H * GameState.zoom);
+      } else {
+        GameState.camX = canvas.width / 2 - (mid * TOP_SIZE * GameState.zoom);
+        GameState.camY = canvas.height / 2 - (mid * TOP_SIZE * GameState.zoom);
+      }
+    }
+
+    // Coordinate Transforms: Grid (gx, gy) <-> Screen (sx, sy)
+    function gridToScreen(gx, gy) {
+      const z = GameState.zoom;
+      if (GameState.viewMode === 'iso') {
+        const sx = (gx - gy) * (ISO_W * 0.5 * z) + GameState.camX;
+        const sy = (gx + gy) * (ISO_H * 0.5 * z) + GameState.camY;
+        return { x: sx, y: sy };
+      } else {
+        const sx = gx * TOP_SIZE * z + GameState.camX;
+        const sy = gy * TOP_SIZE * z + GameState.camY;
+        return { x: sx, y: sy };
+      }
+    }
+
+    function screenToGrid(sx, sy) {
+      const z = GameState.zoom;
+      if (GameState.viewMode === 'iso') {
+        const dx = (sx - GameState.camX) / (ISO_W * 0.5 * z);
+        const dy = (sy - GameState.camY) / (ISO_H * 0.5 * z);
+        const gx = Math.floor((dx + dy) * 0.5);
+        const gy = Math.floor((dy - dx) * 0.5);
+        return { x: gx, y: gy };
+      } else {
+        const gx = Math.floor((sx - GameState.camX) / (TOP_SIZE * z));
+        const gy = Math.floor((sy - GameState.camY) / (TOP_SIZE * z));
+        return { x: gx, y: gy };
+      }
+    }
+
+    // Draw an Isometric 3D Box (Building block with roof, left wall, right wall)
+    function drawIsoBox(cx, cy, w, h, heightPx, topColor, leftColor, rightColor, drawWindows = false, level = 1) {
+      const z = GameState.zoom;
+      const hw = (w * 0.5) * z;
+      const hh = (h * 0.5) * z;
+      const bh = heightPx * z;
+
+      // Top diamond shifted up by bh
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - bh);
+      ctx.lineTo(cx + hw, cy + hh - bh);
+      ctx.lineTo(cx, cy + hh * 2 - bh);
+      ctx.lineTo(cx - hw, cy + hh - bh);
+      ctx.closePath();
+      ctx.fillStyle = topColor;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // Left face
+      ctx.beginPath();
+      ctx.moveTo(cx - hw, cy + hh - bh);
+      ctx.lineTo(cx, cy + hh * 2 - bh);
+      ctx.lineTo(cx, cy + hh * 2);
+      ctx.lineTo(cx - hw, cy + hh);
+      ctx.closePath();
+      ctx.fillStyle = leftColor;
+      ctx.fill();
+      ctx.stroke();
+
+      // Right face
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + hh * 2 - bh);
+      ctx.lineTo(cx + hw, cy + hh - bh);
+      ctx.lineTo(cx + hw, cy + hh);
+      ctx.lineTo(cx, cy + hh * 2);
+      ctx.closePath();
+      ctx.fillStyle = rightColor;
+      ctx.fill();
+      ctx.stroke();
+
+      // Draw tiny glowing windows for multi-story buildings
+      if (drawWindows && z >= 0.65 && level >= 2) {
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.75)';
+        const rows = Math.min(6, level * 2);
+        for (let r = 1; r <= rows; r++) {
+          const wy = cy + hh * 1.4 - (bh * (r / (rows + 1)));
+          ctx.fillRect(cx - hw * 0.55, wy, 2.2 * z, 2.2 * z);
+          ctx.fillRect(cx + hw * 0.35, wy, 2.2 * z, 2.2 * z);
+        }
+      }
+    }
+
+    // Draw Isometric Diamond Base Tile
+    function drawIsoDiamond(cx, cy, fillColor, strokeColor = 'rgba(0,0,0,0.16)') {
+      const z = GameState.zoom;
+      const hw = ISO_W * 0.5 * z;
+      const hh = ISO_H * 0.5 * z;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + hw, cy + hh);
+      ctx.lineTo(cx, cy + hh * 2);
+      ctx.lineTo(cx - hw, cy + hh);
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      if (strokeColor) {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+    }
+
+    // Get Road Connection Bitmask (N=1, E=2, S=4, W=8)
+    function getRoadMask(x, y) {
+      let mask = 0;
+      const n = getTile(x, y - 1);
+      const e = getTile(x + 1, y);
+      const s = getTile(x, y + 1);
+      const w = getTile(x - 1, y);
+      if (n && (n.building === 'road' || n.building === 'bridge')) mask |= 1;
+      if (e && (e.building === 'road' || e.building === 'bridge')) mask |= 2;
+      if (s && (s.building === 'road' || s.building === 'bridge')) mask |= 4;
+      if (w && (w.building === 'road' || w.building === 'bridge')) mask |= 8;
+      return mask;
+    }
+
+    // Main Render Loop
+    function renderGame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const size = GameState.mapSize;
+      const z = GameState.zoom;
+      const blink = Math.floor(Date.now() / 450) % 2 === 0;
+
+      // Determine drag selection rectangle if active
+      let dragRect = null;
+      if (GameState.isDraggingBuild && GameState.dragStartTile && GameState.dragCurrentTile) {
+        dragRect = {
+          minX: Math.min(GameState.dragStartTile.x, GameState.dragCurrentTile.x),
+          maxX: Math.max(GameState.dragStartTile.x, GameState.dragCurrentTile.x),
+          minY: Math.min(GameState.dragStartTile.y, GameState.dragCurrentTile.y),
+          maxY: Math.max(GameState.dragStartTile.y, GameState.dragCurrentTile.y)
+        };
+      }
+
+      if (GameState.viewMode === 'iso') {
+        // Painter's Algorithm back-to-front diagonal traversal
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const pos = gridToScreen(x, y);
+            // Frustum culling for smooth performance on 64x64 maps
+            if (pos.x < -80 * z || pos.x > canvas.width + 80 * z || pos.y < -120 * z || pos.y > canvas.height + 80 * z) {
+              continue;
+            }
+            const tile = GameState.grid[y][x];
+            renderTileIso(tile, pos.x, pos.y, blink);
+          }
+        }
+      } else {
+        // 2D Top-Down Grid View
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const pos = gridToScreen(x, y);
+            const cell = TOP_SIZE * z;
+            if (pos.x + cell < 0 || pos.x > canvas.width || pos.y + cell < 0 || pos.y > canvas.height) {
+              continue;
+            }
+            const tile = GameState.grid[y][x];
+            renderTileTop(tile, pos.x, pos.y, cell, blink);
+          }
+        }
+      }
+
+      // Draw Active Tornadoes
+      for (const tor of GameState.tornadoes) {
+        const pos = gridToScreen(tor.x, tor.y);
+        ctx.save();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(pos.x, pos.y - 18 * z, 14 * z, 6 * z, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Hover / Drag Build Ghost Preview
+      renderBuildPreview(dragRect);
+    }
+
+    function renderTileIso(tile, cx, cy, blink) {
+      const z = GameState.zoom;
+      const hw = ISO_W * 0.5 * z;
+      const hh = ISO_H * 0.5 * z;
+
+      // 1. Base Ground Tile
+      let baseColor = '#65a30d'; // grass
+      if (tile.terrain === TERRAIN.WATER) baseColor = '#2563eb';
+      else if (tile.terrain === TERRAIN.TREES) baseColor = '#4d7c0f';
+
+      if (tile.building === 'zone_r') baseColor = '#22c55e';
+      else if (tile.building === 'zone_c') baseColor = '#38bdf8';
+      else if (tile.building === 'zone_i') baseColor = '#facc15';
+
+      // Overlay tinting
+      if (GameState.overlay === 'power') {
+        baseColor = tile.powered ? '#fde047' : '#334155';
+      } else if (GameState.overlay === 'landValue') {
+        baseColor = tile.terrain === TERRAIN.WATER ? '#1e3a8a' : (tile.landValue > 70 ? '#10b981' : (tile.landValue > 45 ? '#84cc16' : '#f97316'));
+      } else if (GameState.overlay === 'pollution') {
+        baseColor = tile.terrain === TERRAIN.WATER ? '#1e3a8a' : (tile.pollution > 40 || tile.crime > 45 ? '#dc2626' : '#4ade80');
+      }
+
+      drawIsoDiamond(cx, cy, baseColor);
+
+      // 2. Natural Trees (if unbuilt)
+      if (!tile.building && tile.terrain === TERRAIN.TREES && GameState.overlay === 'none') {
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath();
+        ctx.arc(cx - 4 * z, cy + hh - 3 * z, 4.5 * z, 0, Math.PI * 2);
+        ctx.arc(cx + 4 * z, cy + hh - 1 * z, 4 * z, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Buildings & Infrastructure
+      const b = tile.building;
+      if (!b) return;
+
+      if (b === 'road' || b === 'bridge') {
+        const isBridge = b === 'bridge';
+        drawIsoDiamond(cx, cy, isBridge ? '#92400e' : '#334155');
+        const mask = getRoadMask(tile.x, tile.y);
+        ctx.strokeStyle = isBridge ? '#fef3c7' : '#f8fafc';
+        ctx.lineWidth = Math.max(1, 1.4 * z);
+        ctx.setLineDash([3 * z, 3 * z]);
+        const midY = cy + hh;
+        // Center dot
+        ctx.beginPath();
+        if (mask & 1) { ctx.moveTo(cx, midY); ctx.lineTo(cx + hw * 0.5, cy + hh * 0.5); }
+        if (mask & 2) { ctx.moveTo(cx, midY); ctx.lineTo(cx + hw * 0.5, cy + hh * 1.5); }
+        if (mask & 4) { ctx.moveTo(cx, midY); ctx.lineTo(cx - hw * 0.5, cy + hh * 1.5); }
+        if (mask & 8) { ctx.moveTo(cx, midY); ctx.lineTo(cx - hw * 0.5, cy + hh * 0.5); }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (b === 'powerline') {
+        // Pylon tower
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5 * z;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + hh);
+        ctx.lineTo(cx, cy + hh - 14 * z);
+        ctx.moveTo(cx - 5 * z, cy + hh - 11 * z);
+        ctx.lineTo(cx + 5 * z, cy + hh - 11 * z);
+        ctx.stroke();
+        // Wires to adjacent powered/conductive tiles
+        ctx.strokeStyle = tile.powered ? '#facc15' : '#94a3b8';
+        ctx.lineWidth = 1 * z;
+        const dirs = [
+          { dx: 0, dy: -1, ox: hw * 0.5, oy: hh * 0.5 },
+          { dx: 1, dy: 0, ox: hw * 0.5, oy: hh * 1.5 },
+          { dx: 0, dy: 1, ox: -hw * 0.5, oy: hh * 1.5 },
+          { dx: -1, dy: 0, ox: -hw * 0.5, oy: hh * 0.5 }
+        ];
+        for (const d of dirs) {
+          const nb = getTile(tile.x + d.dx, tile.y + d.dy);
+          if (nb && nb.building && nb.building !== 'road' && nb.building !== 'bridge') {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + hh - 11 * z);
+            ctx.lineTo(cx + d.ox, cy + d.oy - 8 * z);
+            ctx.stroke();
+          }
+        }
+      } else if (b === 'coal_plant') {
+        drawIsoBox(cx, cy, 40, 20, 18, '#475569', '#334155', '#1e293b', false, 1);
+        // Smokestack
+        drawIsoBox(cx + 5 * z, cy - 3 * z, 10, 5, 32, '#991b1b', '#7f1d1d', '#450a0a', false, 1);
+      } else if (b === 'wind_plant') {
+        drawIsoBox(cx, cy, 12, 6, 26, '#f8fafc', '#cbd5e1', '#94a3b8', false, 1);
+        // Spinning blades
+        const angle = (Date.now() / 350) + tile.x;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2 * z;
+        for (let i = 0; i < 3; i++) {
+          const a = angle + (i * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + hh - 25 * z);
+          ctx.lineTo(cx + Math.cos(a) * 11 * z, cy + hh - 25 * z + Math.sin(a) * 11 * z);
+          ctx.stroke();
+        }
+      } else if (b === 'water_tower') {
+        drawIsoBox(cx, cy, 18, 9, 22, '#38bdf8', '#0284c7', '#0369a1', false, 1);
+      } else if (b === 'park') {
+        drawIsoDiamond(cx, cy, '#16a34a');
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(cx, cy + hh, 4 * z, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath();
+        ctx.arc(cx - 7 * z, cy + hh - 2 * z, 4 * z, 0, Math.PI * 2);
+        ctx.arc(cx + 7 * z, cy + hh + 2 * z, 4 * z, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (b === 'police') {
+        drawIsoBox(cx, cy, 34, 17, 15, '#1d4ed8', '#1e40af', '#1e3a8a', true, 2);
+      } else if (b === 'fire') {
+        drawIsoBox(cx, cy, 34, 17, 15, '#dc2626', '#b91c1c', '#7f1d1d', true, 2);
+      } else if (b === 'school') {
+        drawIsoBox(cx, cy, 36, 18, 16, '#d97706', '#b45309', '#78350f', true, 2);
+      } else if (b === 'rubble') {
+        ctx.fillStyle = '#57534e';
+        ctx.fillRect(cx - 8 * z, cy + hh - 4 * z, 6 * z, 4 * z);
+        ctx.fillRect(cx + 2 * z, cy + hh - 2 * z, 7 * z, 5 * z);
+      } else if (b === 'zone_r' || b === 'zone_c' || b === 'zone_i') {
+        if (tile.level > 0) {
+          const heights = [0, 10, 20, 34, 52];
+          const bh = heights[tile.level] + tile.variant * 3;
+          if (b === 'zone_r') {
+            const palettes = [
+              ['#bbf7d0', '#86efac', '#4ade80'],
+              ['#fed7aa', '#fdba74', '#fb923c'],
+              ['#e2e8f0', '#cbd5e1', '#94a3b8']
+            ];
+            const p = palettes[tile.variant % palettes.length];
+            drawIsoBox(cx, cy, 30, 15, bh, p[0], p[1], p[2], true, tile.level);
+          } else if (b === 'zone_c') {
+            drawIsoBox(cx, cy, 32, 16, bh + 4, '#bae6fd', '#38bdf8', '#0284c7', true, tile.level);
+          } else if (b === 'zone_i') {
+            drawIsoBox(cx, cy, 36, 18, bh * 0.85 + 6, '#fef08a', '#eab308', '#ca8a04', false, tile.level);
+          }
+        }
+      }
+
+      // 4. Flashing No-Power Warning Icon
+      const needsPower = BUILDING_INFO[b]?.powerUse > 0;
+      if (needsPower && !tile.powered && blink && GameState.overlay === 'none') {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 6 * z, 6 * z, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = `bold ${Math.max(8, Math.round(10 * z))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡', cx, cy - 2.5 * z);
+      }
+
+      // 5. Fire Animation
+      if (tile.fireTimer > 0) {
+        ctx.font = `${Math.max(12, Math.round(18 * z))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('🔥', cx, cy + hh - 6 * z);
+      }
+    }
+
+    function renderTileTop(tile, sx, sy, cell, blink) {
+      const z = GameState.zoom;
+      let bg = '#65a30d';
+      if (tile.terrain === TERRAIN.WATER) bg = '#2563eb';
+      else if (tile.terrain === TERRAIN.TREES) bg = '#15803d';
+
+      if (tile.building === 'zone_r') bg = '#22c55e';
+      else if (tile.building === 'zone_c') bg = '#38bdf8';
+      else if (tile.building === 'zone_i') bg = '#facc15';
+      else if (tile.building === 'road') bg = '#334155';
+      else if (tile.building === 'bridge') bg = '#92400e';
+      else if (tile.building === 'park') bg = '#16a34a';
+
+      if (GameState.overlay === 'power') {
+        bg = tile.powered ? '#fde047' : '#334155';
+      } else if (GameState.overlay === 'landValue') {
+        bg = tile.terrain === TERRAIN.WATER ? '#1e3a8a' : (tile.landValue > 70 ? '#10b981' : (tile.landValue > 45 ? '#84cc16' : '#f97316'));
+      } else if (GameState.overlay === 'pollution') {
+        bg = tile.terrain === TERRAIN.WATER ? '#1e3a8a' : (tile.pollution > 40 || tile.crime > 45 ? '#dc2626' : '#4ade80');
+      }
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(sx, sy, cell, cell);
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(sx, sy, cell, cell);
+
+      const b = tile.building;
+      if (!b) return;
+
+      // Top-down building footprint & level badge
+      if (b === 'zone_r' || b === 'zone_c' || b === 'zone_i') {
+        if (tile.level > 0) {
+          const pad = cell * 0.16;
+          ctx.fillStyle = b === 'zone_r' ? '#dcfce7' : (b === 'zone_c' ? '#e0f2fe' : '#fef9c3');
+          ctx.fillRect(sx + pad, sy + pad, cell - pad * 2, cell - pad * 2);
+          ctx.strokeStyle = '#0f172a';
+          ctx.strokeRect(sx + pad, sy + pad, cell - pad * 2, cell - pad * 2);
+          if (z >= 0.75) {
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold ${Math.round(10 * z)}px monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`L${tile.level}`, sx + cell / 2, sy + cell * 0.65);
+          }
+        }
+      } else if (b === 'powerline') {
+        ctx.strokeStyle = tile.powered ? '#facc15' : '#e2e8f0';
+        ctx.lineWidth = 2 * z;
+        ctx.beginPath();
+        ctx.moveTo(sx + cell * 0.2, sy + cell * 0.5);
+        ctx.lineTo(sx + cell * 0.8, sy + cell * 0.5);
+        ctx.moveTo(sx + cell * 0.5, sy + cell * 0.2);
+        ctx.lineTo(sx + cell * 0.5, sy + cell * 0.8);
+        ctx.stroke();
+      } else if (b !== 'road' && b !== 'bridge') {
+        const icons = {
+          coal_plant: '🏭', wind_plant: '🌬️', water_tower: '💧',
+          park: '🌳', police: '🚓', fire: '🚒', school: '🏫', rubble: '🪨'
+        };
+        ctx.font = `${Math.round(15 * z)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(icons[b] || '🏢', sx + cell / 2, sy + cell * 0.72);
+      }
+
+      const needsPower = BUILDING_INFO[b]?.powerUse > 0;
+      if (needsPower && !tile.powered && blink && GameState.overlay === 'none') {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(sx + 2, sy + 2, 7 * z, 7 * z);
+      }
+      if (tile.fireTimer > 0) {
+        ctx.font = `${Math.round(15 * z)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('🔥', sx + cell / 2, sy + cell * 0.75);
+      }
+    }
+
+    function renderBuildPreview(dragRect) {
+      const z = GameState.zoom;
+      const tilesToHighlight = [];
+
+      if (dragRect) {
+        for (let y = dragRect.minY; y <= dragRect.maxY; y++) {
+          for (let x = dragRect.minX; x <= dragRect.maxX; x++) {
+            const t = getTile(x, y);
+            if (t) tilesToHighlight.push(t);
+          }
+        }
+      } else if (GameState.hoverTile) {
+        const t = getTile(GameState.hoverTile.x, GameState.hoverTile.y);
+        if (t) tilesToHighlight.push(t);
+      }
+
+      for (const t of tilesToHighlight) {
+        const valid = canApplyToolOnTile(GameState.activeTool, t).ok;
+        const fill = valid ? 'rgba(255, 255, 255, 0.38)' : 'rgba(239, 68, 68, 0.5)';
+        const stroke = valid ? '#ffffff' : '#ef4444';
+
+        if (GameState.viewMode === 'iso') {
+          const pos = gridToScreen(t.x, t.y);
+          drawIsoDiamond(pos.x, pos.y, fill, stroke);
+        } else {
+          const pos = gridToScreen(t.x, t.y);
+          const cell = TOP_SIZE * z;
+          ctx.fillStyle = fill;
+          ctx.fillRect(pos.x, pos.y, cell, cell);
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(pos.x, pos.y, cell, cell);
+        }
+      }
+    }
+
+    // Minimap Rendering
+    function renderMinimap() {
+      const size = GameState.mapSize;
+      const cell = minimapCanvas.width / size;
+      minimapCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const t = GameState.grid[y][x];
+          let col = '#65a30d';
+          if (t.terrain === TERRAIN.WATER) col = '#2563eb';
+          else if (t.terrain === TERRAIN.TREES) col = '#15803d';
+
+          if (t.building === 'zone_r') col = '#4ade80';
+          else if (t.building === 'zone_c') col = '#38bdf8';
+          else if (t.building === 'zone_i') col = '#facc15';
+          else if (t.building === 'road' || t.building === 'bridge') col = '#1e293b';
+          else if (t.building) col = '#f43f5e';
+
+          minimapCtx.fillStyle = col;
+          minimapCtx.fillRect(x * cell, y * cell, Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+
+    // --- 9. BUILDING & TOOL APPLICATION LOGIC ---
+    function canApplyToolOnTile(tool, tile) {
+      if (!tile) return { ok: false, cost: 0 };
+      if (tool === 'inspect') return { ok: true, cost: 0 };
+
+      if (tool === 'bulldoze') {
+        if (tile.building || tile.terrain === TERRAIN.TREES) {
+          return { ok: true, cost: 10 };
+        }
+        return { ok: false, cost: 0 };
+      }
+
+      if (tool === 'road') {
+        if (tile.building) return { ok: false, cost: 0 };
+        if (tile.terrain === TERRAIN.WATER) return { ok: true, cost: 100 }; // Bridge
+        return { ok: true, cost: 20 };
+      }
+
+      // Other buildings/zones cannot be built on water or existing buildings
+      if (tile.terrain === TERRAIN.WATER || tile.building) {
+        return { ok: false, cost: 0 };
+      }
+      const info = BUILDING_INFO[tool];
+      return { ok: true, cost: info ? info.cost : 0 };
+    }
+
+    function applyToolToTiles(tiles) {
+      const tool = GameState.activeTool;
+      if (tool === 'inspect') {
+        if (tiles[0]) openInspectCard(tiles[0]);
+        return;
+      }
+
+      let totalCost = 0;
+      const validActions = [];
+
+      for (const t of tiles) {
+        const res = canApplyToolOnTile(tool, t);
+        if (res.ok) {
+          totalCost += res.cost;
+          validActions.push({ tile: t, cost: res.cost });
+        }
+      }
+
+      if (validActions.length === 0) {
+        SoundFX.error();
+        return;
+      }
+
+      if (GameState.funds < totalCost) {
+        SoundFX.error();
+        document.getElementById('newsTicker').textContent = `⚠️ 市庫資金不足！此項建設需要 $${totalCost.toLocaleString()}。`;
+        return;
+      }
+
+      GameState.funds -= totalCost;
+
+      for (const act of validActions) {
+        const t = act.tile;
+        if (tool === 'bulldoze') {
+          t.building = null;
+          t.level = 0;
+          t.pop = 0;
+          t.fireTimer = 0;
+          if (t.terrain === TERRAIN.TREES) t.terrain = TERRAIN.GRASS;
+        } else if (tool === 'road') {
+          t.building = t.terrain === TERRAIN.WATER ? 'bridge' : 'road';
+          if (t.terrain === TERRAIN.TREES) t.terrain = TERRAIN.GRASS;
+        } else {
+          t.building = tool;
+          t.level = 0;
+          t.pop = 0;
+          if (t.terrain === TERRAIN.TREES) t.terrain = TERRAIN.GRASS;
+        }
+      }
+
+      if (tool === 'bulldoze') SoundFX.bulldoze();
+      else SoundFX.build();
+
+      updatePowerGrid();
+      updateEnvironmentAndServices();
+      updateHUD();
+      renderMinimap();
+    }
+
+    function openInspectCard(tile) {
+      GameState.selectedTile = tile;
+      const card = document.getElementById('inspectCard');
+      const bName = tile.building ? BUILDING_INFO[tile.building]?.name : (tile.terrain === TERRAIN.WATER ? '水域' : (tile.terrain === TERRAIN.TREES ? '森林綠地' : '空地平原'));
+      document.getElementById('inspTitle').textContent = `📍 (${tile.x}, ${tile.y}) ${bName}`;
+
+      let html = '';
+      if (tile.building && (tile.building === 'zone_r' || tile.building === 'zone_c' || tile.building === 'zone_i')) {
+        html += `<div>建築等級：<b>Lv.${tile.level} / 4</b>（${tile.level === 0 ? '待開發空地' : '已進駐'}）</div>`;
+        html += `<div>進駐人數/職位：<b>${tile.pop}</b></div>`;
+      }
+      if (tile.building) {
+        html += `<div>供電狀態：${tile.powered ? '<span class="text-emerald-700 font-bold">⚡ 正常供電</span>' : '<span class="text-red-700 font-bold">❌ 缺電中</span>'}</div>`;
+        html += `<div>道路連結：${tile.hasRoad ? '<span class="text-emerald-700 font-bold">🛣️ 暢通</span>' : '<span class="text-amber-700 font-bold">⚠️ 缺乏道路</span>'}</div>`;
+        html += `<div>自來水覆蓋：${tile.watered ? '<span class="text-blue-700 font-bold">💧 涵蓋</span>' : '<span class="text-slate-600">無水塔覆蓋</span>'}</div>`;
+      }
+      html += `<div class="border-t border-slate-400 pt-1 mt-1 grid grid-cols-3 text-center font-mono text-[11px]">
+        <div>地價<br><b>${tile.landValue}</b></div>
+        <div>污染<br><b>${tile.pollution}</b></div>
+        <div>治安風險<br><b>${tile.crime}</b></div>
+      </div>`;
+
+      document.getElementById('inspBody').innerHTML = html;
+      card.classList.remove('hidden');
+    }
+
+    // --- 10. DISASTERS ---
+    function triggerDisaster(type) {
+      const size = GameState.mapSize;
+      SoundFX.alarm();
+
+      if (type === 'fire') {
+        const candidates = [];
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const t = GameState.grid[y][x];
+            if (t.building && t.building !== 'road' && t.building !== 'bridge' && t.building !== 'rubble') {
+              candidates.push(t);
+            }
+          }
+        }
+        if (candidates.length > 0) {
+          const target = candidates[Math.floor(Math.random() * candidates.length)];
+          target.fireTimer = 8;
+          GameState.recentDisaster = '嚴重都市火災';
+          document.getElementById('newsTicker').textContent = `🔥 緊急警報！座標 (${target.x}, ${target.y}) 發生嚴重火災！請確保消防局覆蓋！`;
+        } else {
+          document.getElementById('newsTicker').textContent = '🔥 警報解除：城內目前沒有可燃燒的建築物。';
+        }
+      } else if (type === 'tornado') {
+        const sx = Math.floor(Math.random() * size);
+        const sy = Math.floor(Math.random() * size);
+        GameState.tornadoes.push({
+          x: sx,
+          y: sy,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (Math.random() - 0.5) * 1.4,
+          life: 16
+        });
+        GameState.recentDisaster = '超級龍捲風襲擊';
+        document.getElementById('newsTicker').textContent = `🌪️ 氣象警報！超級龍捲風在 (${sx}, ${sy}) 著陸並正在橫掃市區！`;
+      } else if (type === 'meteor') {
+        const cx = Math.floor(4 + Math.random() * (size - 8));
+        const cy = Math.floor(4 + Math.random() * (size - 8));
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            if (dx * dx + dy * dy <= 5) {
+              const t = getTile(cx + dx, cy + dy);
+              if (t) {
+                t.building = 'rubble';
+                t.level = 0;
+                t.pop = 0;
+              }
+            }
+          }
+        }
+        GameState.recentDisaster = '外太空隕石撞擊';
+        document.getElementById('newsTicker').textContent = `☄️ 天文災難！一顆隕石直接命中 (${cx}, ${cy})，留下巨大隕石坑！`;
+        renderMinimap();
+      }
+    }
+
+    // --- 11. HUD & UI UPDATES ---
+    function updateHUD() {
+      document.getElementById('hudCityName').textContent = GameState.cityName;
+      document.getElementById('hudDate').textContent = `${GameState.year}年 ${String(GameState.month).padStart(2, '0')}月`;
+
+      const fundsEl = document.getElementById('hudFunds');
+      fundsEl.textContent = `${GameState.funds < 0 ? '-' : ''}$${Math.abs(GameState.funds).toLocaleString()}`;
+      fundsEl.className = GameState.funds < 0 ? 'text-red-700 font-black' : 'text-emerald-800';
+
+      document.getElementById('hudPop').textContent = GameState.population.toLocaleString();
+      document.getElementById('rciBarR').style.height = `${GameState.demandR}%`;
+      document.getElementById('rciBarC').style.height = `${GameState.demandC}%`;
+      document.getElementById('rciBarI').style.height = `${GameState.demandI}%`;
+
+      document.getElementById('hudPowerStat').textContent = `⚡ 供電: ${GameState.powerUsed}/${GameState.powerCapacity}`;
+      document.getElementById('hudApproval').textContent = `😊 支持度: ${GameState.approval}%`;
+
+      // Update Budget Modal live numbers if open
+      const { income, expense, net } = calculateAnnualBudget();
+      document.getElementById('projIncome').textContent = `+$${income.toLocaleString()}`;
+      document.getElementById('projExpense').textContent = `-$${expense.toLocaleString()}`;
+      const netEl = document.getElementById('projNet');
+      netEl.textContent = `${net >= 0 ? '+' : '-'}$${Math.abs(net).toLocaleString()}`;
+      netEl.className = net >= 0 ? 'text-emerald-700' : 'text-red-700';
+    }
+
+    // --- 12. SAVE / LOAD & JSON EXPORT / IMPORT ---
+    const SAVE_KEY = 'simcity2000_web_save_v1';
+
+    function serializeCity() {
+      return JSON.stringify({
+        version: 1,
+        savedAt: new Date().toLocaleString('zh-TW'),
+        cityName: GameState.cityName,
+        mayorName: GameState.mayorName,
+        mapSize: GameState.mapSize,
+        terrainStyle: GameState.terrainStyle,
+        funds: GameState.funds,
+        year: GameState.year,
+        month: GameState.month,
+        taxR: GameState.taxR,
+        taxC: GameState.taxC,
+        taxI: GameState.taxI,
+        fundTransit: GameState.fundTransit,
+        fundSafety: GameState.fundSafety,
+        fundUtility: GameState.fundUtility,
+        grid: GameState.grid
+      });
+    }
+
+    function loadCityFromJSON(jsonStr) {
+      try {
+        const data = JSON.parse(jsonStr);
+        if (!data || !data.grid || !data.mapSize) throw new Error('無效的城市存檔格式');
+        GameState.cityName = data.cityName || '讀取的城市';
+        GameState.mayorName = data.mayorName || '市長';
+        GameState.mapSize = data.mapSize;
+        GameState.terrainStyle = data.terrainStyle || 'river';
+        GameState.funds = data.funds ?? 25000;
+        GameState.year = data.year || 1995;
+        GameState.month = data.month || 1;
+        GameState.taxR = data.taxR ?? 7;
+        GameState.taxC = data.taxC ?? 7;
+        GameState.taxI = data.taxI ?? 7;
+        GameState.fundTransit = data.fundTransit ?? 100;
+        GameState.fundSafety = data.fundSafety ?? 100;
+        GameState.fundUtility = data.fundUtility ?? 100;
+        GameState.grid = data.grid;
+        GameState.tornadoes = [];
+
+        // Sync budget sliders
+        document.getElementById('taxSliderR').value = GameState.taxR;
+        document.getElementById('taxValR').textContent = `${GameState.taxR}%`;
+        document.getElementById('taxSliderC').value = GameState.taxC;
+        document.getElementById('taxValC').textContent = `${GameState.taxC}%`;
+        document.getElementById('taxSliderI').value = GameState.taxI;
+        document.getElementById('taxValI').textContent = `${GameState.taxI}%`;
+        document.getElementById('fundSliderTransit').value = GameState.fundTransit;
+        document.getElementById('fundValTransit').textContent = `${GameState.fundTransit}%`;
+        document.getElementById('fundSliderSafety').value = GameState.fundSafety;
+        document.getElementById('fundValSafety').textContent = `${GameState.fundSafety}%`;
+        document.getElementById('fundSliderUtility').value = GameState.fundUtility;
+        document.getElementById('fundValUtility').textContent = `${GameState.fundUtility}%`;
+
+        updatePowerGrid();
+        updateEnvironmentAndServices();
+        centerCameraOnMap();
+        updateHUD();
+        renderMinimap();
+        return true;
+      } catch (err) {
+        showMessage('讀取失敗', '存檔資料損毀或格式不正確：' + err.message);
+        return false;
+      }
+    }
+
+    function updateSaveSlotDisplay() {
+      const raw = localStorage.getItem(SAVE_KEY);
+      const infoEl = document.getElementById('saveSlotInfo');
+      if (!raw) {
+        infoEl.textContent = '尚無本機存檔紀錄';
+      } else {
+        try {
+          const parsed = JSON.parse(raw);
+          infoEl.textContent = `存檔：【${parsed.cityName}】(${parsed.mapSize}×${parsed.mapSize}) - ${parsed.year}年${parsed.month}月 | 儲存於 ${parsed.savedAt}`;
+        } catch (e) {
+          infoEl.textContent = '本機已有存檔資料';
+        }
+      }
+    }
+
+    // --- 13. INPUT & EVENT BINDINGS ---
+    function initEventListeners() {
+      // Start Screen: Map Size Buttons
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          GameState.mapSize = parseInt(btn.dataset.size, 10);
+          renderStartPreview();
+        });
+      });
+
+      // Start Screen: Terrain Style Buttons
+      document.querySelectorAll('.terrain-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          document.querySelectorAll('.terrain-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          GameState.terrainStyle = btn.dataset.terrain;
+          renderStartPreview();
+        });
+      });
+
+      // Start Screen: Difficulty Buttons
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          GameState.funds = parseInt(btn.dataset.funds, 10);
+        });
+      });
+
+      document.getElementById('btnRegenTerrain').addEventListener('click', () => {
+        SoundFX.click();
+        GameState.terrainSeed = Math.random() * 10000;
+        renderStartPreview();
+      });
+
+      document.getElementById('btnStartGame').addEventListener('click', () => {
+        SoundFX.cash();
+        GameState.cityName = document.getElementById('cfgCityName').value.trim() || '新桃源市';
+        GameState.mayorName = document.getElementById('cfgMayorName').value.trim() || '林市長';
+        GameState.year = 1995;
+        GameState.month = 1;
+        GameState.population = 0;
+        GameState.grid = generateTerrainMatrix(GameState.mapSize, GameState.terrainStyle, GameState.terrainSeed);
+        GameState.tornadoes = [];
+
+        document.getElementById('startModal').classList.add('hidden');
+        resizeCanvas();
+        centerCameraOnMap();
+        updatePowerGrid();
+        updateEnvironmentAndServices();
+        updateHUD();
+        renderMinimap();
+      });
+
+      document.getElementById('btnLoadFromStart').addEventListener('click', () => {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) {
+          showMessage('無存檔', '目前瀏覽器中尚未找到任何本機存檔紀錄！');
+          return;
+        }
+        if (loadCityFromJSON(raw)) {
+          document.getElementById('startModal').classList.add('hidden');
+          resizeCanvas();
+          centerCameraOnMap();
+          showMessage('讀取成功', `歡迎回到【${GameState.cityName}】！`);
+        }
+      });
+
+      document.getElementById('btnImportFromStart').addEventListener('click', () => {
+        document.getElementById('systemModal').classList.remove('hidden');
+        document.getElementById('importBoxContainer').classList.remove('hidden');
+      });
+
+      // Top HUD Controls
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          GameState.speed = parseInt(btn.dataset.speed, 10);
+        });
+      });
+
+      document.getElementById('btnToggleView').addEventListener('click', () => {
+        SoundFX.click();
+        GameState.viewMode = GameState.viewMode === 'iso' ? 'top' : 'iso';
+        document.getElementById('viewModeIcon').textContent = GameState.viewMode === 'iso' ? '🧊' : '🗺️';
+        document.getElementById('viewModeText').textContent = GameState.viewMode === 'iso' ? '2.5D 等距視角' : '2D 俯視網格';
+        centerCameraOnMap();
+      });
+
+      document.getElementById('overlaySelect').addEventListener('change', (e) => {
+        SoundFX.click();
+        GameState.overlay = e.target.value;
+      });
+
+      document.getElementById('btnToggleSound').addEventListener('click', (e) => {
+        SoundFX.muted = !SoundFX.muted;
+        e.currentTarget.textContent = SoundFX.muted ? '🔇' : '🔊';
+      });
+
+      // Left Tool Buttons
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          GameState.activeTool = btn.dataset.tool;
+          if (GameState.activeTool !== 'inspect') {
+            document.getElementById('inspectCard').classList.add('hidden');
+          }
+        });
+      });
+
+      document.getElementById('btnCloseInspect').addEventListener('click', () => {
+        document.getElementById('inspectCard').classList.add('hidden');
+      });
+
+      // Disasters
+      document.getElementById('btnDisasterFire').addEventListener('click', () => triggerDisaster('fire'));
+      document.getElementById('btnDisasterTornado').addEventListener('click', () => triggerDisaster('tornado'));
+      document.getElementById('btnDisasterMeteor').addEventListener('click', () => triggerDisaster('meteor'));
+
+      // Zoom & Center
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        GameState.zoom = Math.min(2.2, GameState.zoom + 0.2);
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        GameState.zoom = Math.max(0.45, GameState.zoom - 0.2);
+      });
+      document.getElementById('btnCenterMap').addEventListener('click', () => {
+        centerCameraOnMap();
+      });
+
+      // Modals Open / Close
+      document.getElementById('btnOpenNews').addEventListener('click', openNewspaperModal);
+      document.getElementById('btnCloseNewspaper').addEventListener('click', () => {
+        document.getElementById('newspaperModal').classList.add('hidden');
+      });
+      document.getElementById('chkAutoNews').addEventListener('change', (e) => {
+        GameState.autoNewspaper = e.target.checked;
+      });
+
+      document.getElementById('btnOpenAdvisors').addEventListener('click', openAdvisorsModal);
+      document.getElementById('btnCloseAdvisors').addEventListener('click', () => document.getElementById('advisorsModal').classList.add('hidden'));
+      document.getElementById('btnCloseAdvisorsBottom').addEventListener('click', () => document.getElementById('advisorsModal').classList.add('hidden'));
+
+      document.getElementById('btnOpenBudget').addEventListener('click', () => {
+        updateHUD();
+        document.getElementById('budgetModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseBudget').addEventListener('click', () => document.getElementById('budgetModal').classList.add('hidden'));
+      document.getElementById('btnCloseBudgetBottom').addEventListener('click', () => document.getElementById('budgetModal').classList.add('hidden'));
+
+      // Budget Sliders
+      const bindSlider = (id, valId, prop) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          GameState[prop] = parseInt(e.target.value, 10);
+          document.getElementById(valId).textContent = `${GameState[prop]}%`;
+          updateHUD();
+        });
+      };
+      bindSlider('taxSliderR', 'taxValR', 'taxR');
+      bindSlider('taxSliderC', 'taxValC', 'taxC');
+      bindSlider('taxSliderI', 'taxValI', 'taxI');
+      bindSlider('fundSliderTransit', 'fundValTransit', 'fundTransit');
+      bindSlider('fundSliderSafety', 'fundValSafety', 'fundSafety');
+      bindSlider('fundSliderUtility', 'fundValUtility', 'fundUtility');
+
+      // System / Save / Load Modal
+      document.getElementById('btnOpenSystem').addEventListener('click', () => {
+        updateSaveSlotDisplay();
+        document.getElementById('systemModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseSystem').addEventListener('click', () => document.getElementById('systemModal').classList.add('hidden'));
+      document.getElementById('btnCloseSystemBottom').addEventListener('click', () => document.getElementById('systemModal').classList.add('hidden'));
+
+      document.getElementById('btnSaveLocal').addEventListener('click', () => {
+        localStorage.setItem(SAVE_KEY, serializeCity());
+        updateSaveSlotDisplay();
+        SoundFX.cash();
+        showMessage('存檔成功', `城市【${GameState.cityName}】已成功儲存至本機瀏覽器！`);
+      });
+
+      document.getElementById('btnLoadLocal').addEventListener('click', () => {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) {
+          showMessage('無存檔', '尚無本機存檔可讀取。');
+          return;
+        }
+        if (loadCityFromJSON(raw)) {
+          document.getElementById('systemModal').classList.add('hidden');
+          document.getElementById('startModal').classList.add('hidden');
+          showMessage('讀檔成功', `已載入【${GameState.cityName}】的存檔進度。`);
+        }
+      });
+
+      document.getElementById('btnExportSave').addEventListener('click', () => {
+        const code = serializeCity();
+        const ta = document.getElementById('importTextArea');
+        document.getElementById('importBoxContainer').classList.remove('hidden');
+        ta.value = code;
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showMessage('匯出成功', '城市存檔 JSON 代碼已複製到剪貼簿！你可以將它貼到記事本保存或傳給手機繼續玩。');
+        } catch (e) {
+          showMessage('匯出完成', '請手動全選並複製下方文字框中的存檔代碼。');
+        }
+      });
+
+      document.getElementById('btnToggleImportBox').addEventListener('click', () => {
+        document.getElementById('importBoxContainer').classList.toggle('hidden');
+      });
+
+      document.getElementById('btnConfirmImport').addEventListener('click', () => {
+        const code = document.getElementById('importTextArea').value.trim();
+        if (loadCityFromJSON(code)) {
+          document.getElementById('systemModal').classList.add('hidden');
+          document.getElementById('startModal').classList.add('hidden');
+          showMessage('匯入成功', `成功載入外部城市存檔【${GameState.cityName}】！`);
+        }
+      });
+
+      document.getElementById('btnNewCityReset').addEventListener('click', () => {
+        showMessage('建立新城市', '確定要放棄目前未儲存的進度並重新設定地圖嗎？', () => {
+          document.getElementById('systemModal').classList.add('hidden');
+          document.getElementById('startModal').classList.remove('hidden');
+          renderStartPreview();
+        });
+      });
+
+      // Canvas Pointer & Drag-to-Build Interactions
+      const dragTooltip = document.getElementById('dragTooltip');
+
+      function getCanvasPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        const pos = getCanvasPos(e.clientX, e.clientY);
+        const gridPos = screenToGrid(pos.x, pos.y);
+
+        // Right click or middle click pans camera
+        if (e.button === 2 || e.button === 1) {
+          GameState.isPanning = true;
+          GameState.panStartMouse = { x: e.clientX, y: e.clientY };
+          GameState.panStartCam = { x: GameState.camX, y: GameState.camY };
+          return;
+        }
+
+        if (e.button === 0) {
+          const tile = getTile(gridPos.x, gridPos.y);
+          if (!tile) return;
+
+          if (GameState.activeTool === 'inspect') {
+            openInspectCard(tile);
+            GameState.isPanning = true;
+            GameState.panStartMouse = { x: e.clientX, y: e.clientY };
+            GameState.panStartCam = { x: GameState.camX, y: GameState.camY };
+          } else {
+            GameState.isDraggingBuild = true;
+            GameState.dragStartTile = { x: gridPos.x, y: gridPos.y };
+            GameState.dragCurrentTile = { x: gridPos.x, y: gridPos.y };
+          }
+        }
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      window.addEventListener('mousemove', (e) => {
+        if (GameState.isPanning) {
+          GameState.camX = GameState.panStartCam.x + (e.clientX - GameState.panStartMouse.x);
+          GameState.camY = GameState.panStartCam.y + (e.clientY - GameState.panStartMouse.y);
+          return;
+        }
+
+        const pos = getCanvasPos(e.clientX, e.clientY);
+        const gridPos = screenToGrid(pos.x, pos.y);
+        GameState.hoverTile = getTile(gridPos.x, gridPos.y) ? gridPos : null;
+
+        if (GameState.hoverTile) {
+          document.getElementById('minimapCoords').textContent = `${gridPos.x}, ${gridPos.y}`;
+        }
+
+        if (GameState.isDraggingBuild && GameState.dragStartTile) {
+          const clampedX = Math.max(0, Math.min(GameState.mapSize - 1, gridPos.x));
+          const clampedY = Math.max(0, Math.min(GameState.mapSize - 1, gridPos.y));
+          GameState.dragCurrentTile = { x: clampedX, y: clampedY };
+
+          // Calculate preview drag cost
+          const minX = Math.min(GameState.dragStartTile.x, clampedX);
+          const maxX = Math.max(GameState.dragStartTile.x, clampedX);
+          const minY = Math.min(GameState.dragStartTile.y, clampedY);
+          const maxY = Math.max(GameState.dragStartTile.y, clampedY);
+          let cost = 0;
+          let count = 0;
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              const res = canApplyToolOnTile(GameState.activeTool, getTile(x, y));
+              if (res.ok) { cost += res.cost; count++; }
+            }
+          }
+          dragTooltip.style.left = `${e.clientX + 14}px`;
+          dragTooltip.style.top = `${e.clientY + 14}px`;
+          dragTooltip.textContent = `${count} 格 | 預算: $${cost.toLocaleString()}`;
+          dragTooltip.classList.remove('hidden');
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (GameState.isPanning) {
+          GameState.isPanning = false;
+        }
+        if (GameState.isDraggingBuild && GameState.dragStartTile && GameState.dragCurrentTile) {
+          const minX = Math.min(GameState.dragStartTile.x, GameState.dragCurrentTile.x);
+          const maxX = Math.max(GameState.dragStartTile.x, GameState.dragCurrentTile.x);
+          const minY = Math.min(GameState.dragStartTile.y, GameState.dragCurrentTile.y);
+          const maxY = Math.max(GameState.dragStartTile.y, GameState.dragCurrentTile.y);
+          const tiles = [];
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              const t = getTile(x, y);
+              if (t) tiles.push(t);
+            }
+          }
+          applyToolToTiles(tiles);
+        }
+        GameState.isDraggingBuild = false;
+        GameState.dragStartTile = null;
+        GameState.dragCurrentTile = null;
+        dragTooltip.classList.add('hidden');
+      });
+
+      // Mouse Wheel Zoom
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.12 : -0.12;
+        GameState.zoom = Math.max(0.45, Math.min(2.2, GameState.zoom + delta));
+      }, { passive: false });
+
+      // Touch Support (1-finger build or pan in inspect mode, 2-finger pan)
+      let touchLast = null;
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          const pos = getCanvasPos(t.clientX, t.clientY);
+          const gridPos = screenToGrid(pos.x, pos.y);
+          touchLast = { x: t.clientX, y: t.clientY };
+
+          if (GameState.activeTool === 'inspect') {
+            GameState.isPanning = true;
+            GameState.panStartMouse = { x: t.clientX, y: t.clientY };
+            GameState.panStartCam = { x: GameState.camX, y: GameState.camY };
+            const tile = getTile(gridPos.x, gridPos.y);
+            if (tile) openInspectCard(tile);
+          } else {
+            GameState.isDraggingBuild = true;
+            GameState.dragStartTile = { x: gridPos.x, y: gridPos.y };
+            GameState.dragCurrentTile = { x: gridPos.x, y: gridPos.y };
+          }
+        } else if (e.touches.length === 2) {
+          GameState.isDraggingBuild = false;
+          GameState.isPanning = true;
+          const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          GameState.panStartMouse = { x: mx, y: my };
+          GameState.panStartCam = { x: GameState.camX, y: GameState.camY };
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (GameState.isPanning && e.touches.length >= 1) {
+          const mx = e.touches.length === 2 ? (e.touches[0].clientX + e.touches[1].clientX) / 2 : e.touches[0].clientX;
+          const my = e.touches.length === 2 ? (e.touches[0].clientY + e.touches[1].clientY) / 2 : e.touches[0].clientY;
+          GameState.camX = GameState.panStartCam.x + (mx - GameState.panStartMouse.x);
+          GameState.camY = GameState.panStartCam.y + (my - GameState.panStartMouse.y);
+        } else if (GameState.isDraggingBuild && e.touches.length === 1) {
+          const t = e.touches[0];
+          const pos = getCanvasPos(t.clientX, t.clientY);
+          const gridPos = screenToGrid(pos.x, pos.y);
+          const clampedX = Math.max(0, Math.min(GameState.mapSize - 1, gridPos.x));
+          const clampedY = Math.max(0, Math.min(GameState.mapSize - 1, gridPos.y));
+          GameState.dragCurrentTile = { x: clampedX, y: clampedY };
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', () => {
+        if (GameState.isDraggingBuild && GameState.dragStartTile && GameState.dragCurrentTile) {
+          const minX = Math.min(GameState.dragStartTile.x, GameState.dragCurrentTile.x);
+          const maxX = Math.max(GameState.dragStartTile.x, GameState.dragCurrentTile.x);
+          const minY = Math.min(GameState.dragStartTile.y, GameState.dragCurrentTile.y);
+          const maxY = Math.max(GameState.dragStartTile.y, GameState.dragCurrentTile.y);
+          const tiles = [];
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              const t = getTile(x, y);
+              if (t) tiles.push(t);
+            }
+          }
+          applyToolToTiles(tiles);
+        }
+        GameState.isPanning = false;
+        GameState.isDraggingBuild = false;
+        GameState.dragStartTile = null;
+        GameState.dragCurrentTile = null;
+      });
+
+      // Minimap click to jump camera
+      minimapCanvas.addEventListener('click', (e) => {
+        const rect = minimapCanvas.getBoundingClientRect();
+        const gx = Math.floor(((e.clientX - rect.left) / rect.width) * GameState.mapSize);
+        const gy = Math.floor(((e.clientY - rect.top) / rect.height) * GameState.mapSize);
+        const z = GameState.zoom;
+        if (GameState.viewMode === 'iso') {
+          GameState.camX = canvas.width / 2 - (gx - gy) * (ISO_W * 0.5 * z);
+          GameState.camY = canvas.height / 2 - (gx + gy) * (ISO_H * 0.5 * z);
+        } else {
+          GameState.camX = canvas.width / 2 - gx * TOP_SIZE * z;
+          GameState.camY = canvas.height / 2 - gy * TOP_SIZE * z;
+        }
+      });
+
+      // Keyboard WASD / Arrows Pan
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+        const step = 28;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') GameState.camY += step;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') GameState.camY -= step;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') GameState.camX += step;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') GameState.camX -= step;
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    // --- 14. MAIN GAME LOOP ---
+    let lastSimTime = 0;
+
+    function mainLoop(timestamp) {
+      // Simulation step based on speed
+      if (GameState.grid.length > 0 && GameState.speed > 0) {
+        const intervals = [0, 1800, 850, 350]; // ms per month
+        if (timestamp - lastSimTime >= intervals[GameState.speed]) {
+          lastSimTime = timestamp;
+          simulateMonth();
+        }
+      }
+
+      if (GameState.grid.length > 0) {
+        renderGame();
+      }
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.onload = function () {
+      initEventListeners();
+      renderStartPreview();
+      resizeCanvas();
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
